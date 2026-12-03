@@ -1657,18 +1657,30 @@
        1. PRE-CONFIGURED GOOGLE SHEETS LIVE SYNC URL & CONSTANTS
        ======================================================================= */
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyYhVEFvOQ10me3xvV7hectoFzGPB-bTsdqd56uz7C2663QuOg-Xmw9q8_33H65mm5uZw/exec';
+    const DEFAULT_CUSTOM_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
     const STORAGE_KEY = 'vish_contractors_hajiri_v2';
 
     /* =======================================================================
-       2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO, THEMES & ICONS
+       2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO (GDRIVE + FALLBACK), THEMES & ICONS
        ======================================================================= */
     let _logoSeq = 0;
 
-    function getVishLogoSVG(size) {
+    function normalizeDriveLogoUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const m1 = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1) return 'https://lh3.googleusercontent.com/d/' + m1[1];
+      const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2 && s.includes('drive.google.com')) return 'https://lh3.googleusercontent.com/d/' + m2[1];
+      return s;
+    }
+
+    function getVishFallbackSVG(size, hidden) {
       const s = size || 84;
       const gid = 'vcChampGold_' + (++_logoSeq);
+      const disp = hidden ? 'none' : 'block';
       return `
-        <svg width="${s}" height="${s}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block;filter:drop-shadow(0 4px 10px rgba(168,151,88,0.32))">
+        <svg width="${s}" height="${s}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:${disp};filter:drop-shadow(0 4px 10px rgba(168,151,88,0.32))">
           <defs>
             <linearGradient id="${gid}" x1="14%" y1="10%" x2="86%" y2="90%">
               <stop offset="0%" stop-color="#E2D79E"/>
@@ -1689,6 +1701,15 @@
           </g>
         </svg>
       `;
+    }
+
+    function getVishLogoSVG(size) {
+      const s = size || 84;
+      const logoUrl = (typeof db !== 'undefined' && db && db.customLogo) ? normalizeDriveLogoUrl(db.customLogo) : DEFAULT_CUSTOM_LOGO;
+      if (logoUrl) {
+        return `<span style="width:${s}px;height:${s}px;border-radius:50%;overflow:hidden;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.16);"><img src="${esc(logoUrl)}" alt="Vish Contractors" style="width:100%;height:100%;object-fit:cover;display:block;" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />${getVishFallbackSVG(s, true)}</span>`;
+      }
+      return getVishFallbackSVG(s, false);
     }
 
     function brandLogoSVG(size) {
@@ -1874,7 +1895,9 @@
         installApp: 'ऐप इंस्टॉल करें',
         appInstalled: 'ऐप इंस्टॉल हो गया!',
         iosInstallTitle: 'iPhone / iPad में इंस्टॉल करें',
-        iosInstallDesc: 'नीचे Share बटन दबाएं और "Add to Home Screen" चुनें।'
+        iosInstallDesc: 'नीचे Share बटन दबाएं और "Add to Home Screen" चुनें।',
+        logoUrlLabel: 'लोगो लिंक (Google Drive)',
+        uploadLogo: 'नया लोगो अपलोड करें'
       },
       en: {
         company: 'Vish Contractors',
@@ -1966,7 +1989,9 @@
         installApp: 'Install App',
         appInstalled: 'App installed!',
         iosInstallTitle: 'Install on iPhone / iPad',
-        iosInstallDesc: 'Tap the Share button at the bottom and choose "Add to Home Screen".'
+        iosInstallDesc: 'Tap the Share button at the bottom and choose "Add to Home Screen".',
+        logoUrlLabel: 'Logo URL (Google Drive)',
+        uploadLogo: 'Upload New Logo'
       }
     };
 
@@ -2211,6 +2236,7 @@
         companyName: 'Vish Contractors',
         ownerPin: '8525',
         ownerPhone: '9224263821',
+        customLogo: DEFAULT_CUSTOM_LOGO,
         syncUrl: DEFAULT_SYNC_URL,
         workers: [
           {
@@ -2273,6 +2299,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.workers) && parsed.ownerPin) {
             if (!parsed.syncUrl) parsed.syncUrl = DEFAULT_SYNC_URL;
+            if (!('customLogo' in parsed)) parsed.customLogo = DEFAULT_CUSTOM_LOGO;
             parsed.workers.forEach(normalizeWorker);
             return parsed;
           }
@@ -2388,6 +2415,7 @@
             if (data.companyName) db.companyName = String(data.companyName);
             if (data.ownerPin) db.ownerPin = String(data.ownerPin);
             if (data.ownerPhone) db.ownerPhone = String(data.ownerPhone);
+            if ('customLogo' in data) db.customLogo = data.customLogo ? String(data.customLogo) : '';
             db.lang = keepLang;
             db.theme = keepTheme;
             db.syncUrl = keepUrl;
@@ -2420,6 +2448,7 @@
           companyName: db.companyName,
           ownerPin: db.ownerPin,
           ownerPhone: db.ownerPhone,
+          customLogo: db.customLogo || '',
           workers: db.workers,
           updatedAt: new Date().toISOString()
         };
@@ -3352,7 +3381,39 @@
     /* =======================================================================
        11. HIGH-RES 2-COLUMN PHOTO SLIP EXPORTER (PURE HTML5 CANVAS PNG)
        ======================================================================= */
-    function generateSlipCanvas(w) {
+    const _logoCanvasCache = {};
+
+    function loadLogoImageForCanvas(url) {
+      return new Promise((resolve) => {
+        if (!url) { resolve(null); return; }
+        if (url in _logoCanvasCache) { resolve(_logoCanvasCache[url]); return; }
+        let settled = false;
+        const img = new Image();
+        if (!url.startsWith('data:')) img.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => {
+          if (!settled) { settled = true; _logoCanvasCache[url] = null; resolve(null); }
+        }, 1200);
+        img.onload = () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            _logoCanvasCache[url] = img;
+            resolve(img);
+          }
+        };
+        img.onerror = () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            _logoCanvasCache[url] = null;
+            resolve(null);
+          }
+        };
+        img.src = url;
+      });
+    }
+
+    async function generateSlipCanvas(w) {
       const isOwner = ui.role === 'owner';
       const isAll = ui.hisabScope === 'all';
       const scope = isAll ? 'ALL' : ui.hisabYM;
@@ -3406,55 +3467,73 @@
       ctx.fillStyle = '#1a1d24';
       ctx.fillRect(14, 14, W - 28, HEADER_H - 20);
 
-      // Official circular Vish Contractors logo on 2x Canvas
+      // Official circular Vish Contractors logo on 2x Canvas (Google Drive image with fallback)
       const cx = 68, cy = 74, r = 36;
-      const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-      grad.addColorStop(0, '#E2D79E');
-      grad.addColorStop(0.5, '#C9BA7B');
-      grad.addColorStop(1, '#A89758');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
+      const logoImg = await loadLogoImageForCanvas(normalizeDriveLogoUrl(db.customLogo || DEFAULT_CUSTOM_LOGO));
+      let drewLogoImg = false;
+      if (logoImg) {
+        try {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(logoImg, cx - r, cy - r, r * 2, r * 2);
+          ctx.restore();
+          drewLogoImg = true;
+        } catch (e) {
+          ctx.restore();
+        }
+      }
+      if (!drewLogoImg) {
+        const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        grad.addColorStop(0, '#E2D79E');
+        grad.addColorStop(0.5, '#C9BA7B');
+        grad.addColorStop(1, '#A89758');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.save();
-      ctx.translate(cx - r, cy - r);
-      ctx.scale((r * 2) / 100, (r * 2) / 100);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+        ctx.save();
+        ctx.translate(cx - r, cy - r);
+        ctx.scale((r * 2) / 100, (r * 2) / 100);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
 
-      ctx.beginPath();
-      ctx.moveTo(19, 64); ctx.lineTo(32, 77); ctx.quadraticCurveTo(37.5, 82, 43, 77);
-      ctx.lineTo(48, 72); ctx.lineTo(31, 55); ctx.lineTo(19, 60); ctx.closePath();
-      ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(19, 64); ctx.lineTo(32, 77); ctx.quadraticCurveTo(37.5, 82, 43, 77);
+        ctx.lineTo(48, 72); ctx.lineTo(31, 55); ctx.lineTo(19, 60); ctx.closePath();
+        ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(34, 55); ctx.lineTo(73, 19); ctx.lineTo(82, 28);
-      ctx.lineTo(78, 32); ctx.lineTo(75, 30); ctx.lineTo(72, 35); ctx.lineTo(69, 33);
-      ctx.lineTo(66, 38); ctx.lineTo(63, 36); ctx.lineTo(60, 41); ctx.lineTo(57, 39);
-      ctx.lineTo(54, 44); ctx.lineTo(51, 42); ctx.lineTo(48, 47); ctx.lineTo(45, 45);
-      ctx.lineTo(42, 50); ctx.lineTo(39, 48);
-      ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(34, 55); ctx.lineTo(73, 19); ctx.lineTo(82, 28);
+        ctx.lineTo(78, 32); ctx.lineTo(75, 30); ctx.lineTo(72, 35); ctx.lineTo(69, 33);
+        ctx.lineTo(66, 38); ctx.lineTo(63, 36); ctx.lineTo(60, 41); ctx.lineTo(57, 39);
+        ctx.lineTo(54, 44); ctx.lineTo(51, 42); ctx.lineTo(48, 47); ctx.lineTo(45, 45);
+        ctx.lineTo(42, 50); ctx.lineTo(39, 48);
+        ctx.stroke();
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(40, 43); ctx.lineTo(68, 74);
-      ctx.quadraticCurveTo(74, 79, 79.5, 74.5);
-      ctx.quadraticCurveTo(84, 69.5, 79, 63);
-      ctx.lineTo(49, 34); ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(40, 43); ctx.lineTo(68, 74);
+        ctx.quadraticCurveTo(74, 79, 79.5, 74.5);
+        ctx.quadraticCurveTo(84, 69.5, 79, 63);
+        ctx.lineTo(49, 34); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(24, 37); ctx.lineTo(34, 27);
-      ctx.quadraticCurveTo(43, 19, 54, 22.5);
-      ctx.quadraticCurveTo(47, 27, 48, 34);
-      ctx.lineTo(39, 43); ctx.lineTo(34, 38); ctx.lineTo(30, 42); ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(24, 37); ctx.lineTo(34, 27);
+        ctx.quadraticCurveTo(43, 19, 54, 22.5);
+        ctx.quadraticCurveTo(47, 27, 48, 34);
+        ctx.lineTo(39, 43); ctx.lineTo(34, 38); ctx.lineTo(30, 42); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.fillStyle = '#e6c76b';
       ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -4080,10 +4159,18 @@
       },
 
       /* ---------------- EXPORT PHOTO SLIP ---------------- */
-      exportSlipPhoto: function (workerId) {
+      exportSlipPhoto: async function (workerId) {
         const w = getWorker(workerId);
         if (!w) return;
-        const dataUrl = generateSlipCanvas(w);
+        let dataUrl = '';
+        try {
+          dataUrl = await generateSlipCanvas(w);
+        } catch (e) {
+          // If remote logo tainted canvas, retry cleanly with fallback vector logo
+          const prevLogo = db.customLogo;
+          db.customLogo = '';
+          try { dataUrl = await generateSlipCanvas(w); } finally { db.customLogo = prevLogo; }
+        }
         ui.lastSlipDataUrl = dataUrl;
 
         document.getElementById('modal-root').innerHTML = `
@@ -4337,6 +4424,16 @@
                 ${ico('key', 20)}
                 <input type="tel" id="own-pin" maxlength="4" inputmode="numeric" value="${esc(db.ownerPin)}" placeholder="${t('newPin')}" />
               </div>
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('image', 20)}
+                <input type="url" id="own-logo" value="${esc(db.customLogo || '')}" placeholder="${t('logoUrlLabel')}" style="font-size:12px;" />
+              </div>
+              <div style="margin-bottom:10px;">
+                <input type="file" id="own-logo-file" accept="image/*" style="display:none;" onchange="VC.uploadLogoToDrive(this)" />
+                <button type="button" class="btn-soft" style="width:100%;min-height:40px;font-size:12px;" onclick="document.getElementById('own-logo-file').click()">
+                  ${ico('upload', 16)} <span>${t('uploadLogo')}</span>
+                </button>
+              </div>
               <div class="input-wrap" style="margin-bottom:14px;">
                 ${ico('cloud', 20)}
                 <input type="url" id="own-url" value="${esc(getSyncUrl())}" placeholder="${t('syncUrlLabel')}" style="font-size:12px;" />
@@ -4356,6 +4453,7 @@
         const comp = (document.getElementById('own-comp').value || '').trim() || 'Vish Contractors';
         const phone = (document.getElementById('own-phone').value || '').trim();
         const pin = (document.getElementById('own-pin').value || '').trim();
+        const logoUrl = normalizeDriveLogoUrl(document.getElementById('own-logo') ? document.getElementById('own-logo').value : db.customLogo);
         const url = (document.getElementById('own-url').value || '').trim() || DEFAULT_SYNC_URL;
         const errEl = document.getElementById('owner-err');
 
@@ -4372,11 +4470,46 @@
         db.companyName = comp;
         db.ownerPhone = phone;
         db.ownerPin = pin;
+        db.customLogo = logoUrl;
         db.syncUrl = url;
         saveDB(true);
         closeModal();
         render(false);
         toast(t('saved'));
+      },
+
+      uploadLogoToDrive: function (inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            const res = await fetch(getSyncUrl(), {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'uploadAadhaar',
+                workerName: 'VishContractors',
+                side: 'logo',
+                mimeType: file.type || 'image/png',
+                imageBase64: ev.target.result
+              })
+            });
+            const result = await res.json();
+            if (!result || result.status !== 'ok' || !result.url) throw new Error('Upload failed');
+            const logoIn = document.getElementById('own-logo');
+            if (logoIn) logoIn.value = result.url;
+            db.customLogo = result.url;
+            saveDB(true);
+            toast(t('saved'));
+          } catch (err) {
+            toast(t('aadhaarFail'), true);
+          } finally {
+            if (inputEl) inputEl.value = '';
+          }
+        };
+        reader.readAsDataURL(file);
       },
 
       pushNowFromSettings: function () {
