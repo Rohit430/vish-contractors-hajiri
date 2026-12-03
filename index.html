@@ -1,0 +1,4416 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vish Contractors — हाज़िरी कार्ड</title>
+  <link id="vc-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='15%25' y1='10%25' x2='85%25' y2='90%25'%3E%3Cstop offset='0%25' stop-color='%23E2D79E'/%3E%3Cstop offset='50%25' stop-color='%23C9BA7B'/%3E%3Cstop offset='100%25' stop-color='%23A89758'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='url(%23g)'/%3E%3Cg stroke='%23FFFFFF' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M18 65 L32 79 C35 82 40 82 43 79 L48 74 L31 57 L20 62 C17 63 16 64 18 65 Z'/%3E%3Crect x='25' y='64' width='12' height='8' rx='2' transform='rotate(45 31 68)'/%3E%3Cpath d='M33 55 L73 18 L82 28 L77 33 L74 31 L71 36 L68 34 L65 39 L62 37 L59 42 L56 40 L53 45 L50 43 L47 48 L44 46 L41 51 L38 49'/%3E%3Cpath d='M43 44 L73 74 C76 77 80 77 83 74 C86 71 86 67 83 64 L53 34 Z' fill='url(%23g)'/%3E%3Cpath d='M25 36 L34 27 C39 22 46 20 53 23 C49 26 47 29 48 33 L40 41 L35 36 L31 40 L25 36 Z' fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS — WARM GOLD LIGHT & CHARCOAL GOLD DARK THEMES
+       ========================================================================= */
+    :root {
+      --bg-outer: #e9e4d9;
+      --bg-app: #faf8f4;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f1ea;
+      --bg-input: #f8f6f0;
+      --text-main: #1a1814;
+      --text-sub: #5c564b;
+      --text-muted: #9a9284;
+      --border: #e5dfd2;
+      --border-strong: #d1c7b2;
+
+      --gold: #b8922e;
+      --gold-bright: #d4af37;
+      --gold-dark: #8f6e1c;
+      --gold-soft: #fbf5e4;
+
+      --green: #157347;
+      --green-bg: #e6f6ee;
+      --green-border: #86d3ac;
+
+      --red: #c62828;
+      --red-bg: #fdecec;
+      --red-border: #f3a1a1;
+
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --amber-border: #f59e0b;
+
+      --shadow-sm: 0 2px 8px rgba(26, 24, 20, 0.06);
+      --shadow-md: 0 8px 22px rgba(26, 24, 20, 0.10);
+      --shadow-lg: 0 14px 34px rgba(26, 24, 20, 0.14);
+
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    body.dark {
+      --bg-outer: #090a0d;
+      --bg-app: #111318;
+      --bg-surface: #1a1d24;
+      --bg-subtle: #14171d;
+      --bg-input: #14171d;
+      --text-main: #f5f2eb;
+      --text-sub: #b8b2a6;
+      --text-muted: #706b61;
+      --border: #2a2e39;
+      --border-strong: #3b404f;
+
+      --gold: #d4b55a;
+      --gold-bright: #e6c76b;
+      --gold-dark: #b5953b;
+      --gold-soft: rgba(212, 181, 90, 0.16);
+
+      --green: #4ade80;
+      --green-bg: rgba(34, 197, 94, 0.15);
+      --green-border: rgba(74, 222, 128, 0.45);
+
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --red-border: rgba(248, 113, 113, 0.45);
+
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.18);
+      --amber-border: rgba(251, 191, 36, 0.5);
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.40);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50);
+      --shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.60);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", Helvetica, Arial, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
+    }
+
+    /* =========================================================================
+       2. TOP BAR & 3-DOT MINI MENU
+       ========================================================================= */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 60px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .top-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+      position: relative;
+    }
+
+    .icon-btn:active { transform: scale(0.92); background: var(--bg-subtle); }
+
+    .menu-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .menu-notif-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 2px solid var(--bg-surface);
+      pointer-events: none;
+    }
+
+    .mini-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 226px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: var(--shadow-lg);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      animation: menuPop 0.14s ease-out;
+    }
+
+    body.dark .mini-menu {
+      background: rgba(26, 29, 36, 0.94);
+    }
+
+    @keyframes menuPop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mini-menu-item {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s;
+    }
+
+    .mini-menu-item:active,
+    .mini-menu-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .mini-menu-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 6px;
+    }
+
+    .mini-menu-badge {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--red);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-menu-item.danger {
+      color: var(--red);
+    }
+
+    .sync-pill {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sync-pill.live {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+    .sync-pill.live .sync-dot { background: #22c55e; }
+
+    .sync-pill.syncing {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .sync-pill.syncing .sync-dot {
+      background: #f59e0b;
+      animation: pulseDot 0.9s infinite ease-in-out;
+    }
+
+    .sync-pill.offline {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+    .sync-pill.offline .sync-dot { background: #ef4444; }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.85); opacity: 0.5; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    /* =========================================================================
+       3. MAIN AREA & SHARED CONTROLS
+       ========================================================================= */
+    .main-area {
+      flex: 1;
+      padding: 14px;
+      padding-bottom: 92px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      min-height: 50px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #d4af37, #b5953b);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 0 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 6px 18px rgba(181, 149, 59, 0.35);
+      transition: transform 0.12s;
+    }
+
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-soft {
+      min-height: 44px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-soft:active { transform: scale(0.96); background: var(--bg-subtle); }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 0 14px;
+      min-height: 48px;
+      color: var(--text-sub);
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--gold);
+      background: var(--bg-surface);
+    }
+
+    .input-wrap input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      width: 100%;
+    }
+
+    .inline-err {
+      color: var(--red);
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .inline-err.show { display: block; }
+
+    /* =========================================================================
+       4. PIN-ONLY NUMERIC LOGIN SCREEN
+       ========================================================================= */
+    .pin-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 6px 8px;
+      gap: 16px;
+    }
+
+    .pin-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .pin-company {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+
+    .pin-tagline {
+      font-size: 13px;
+      font-style: italic;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .pin-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-top: 6px;
+    }
+
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid var(--border-strong);
+      background: transparent;
+      transition: transform 0.14s, background 0.14s, border-color 0.14s;
+    }
+
+    .pin-dot.filled {
+      background: var(--gold-bright);
+      border-color: var(--gold);
+      transform: scale(1.18);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.55);
+    }
+
+    .pin-dots.shake {
+      animation: shakeAnim 0.38s ease-in-out;
+      border-color: var(--red);
+    }
+
+    .pin-dots.shake .pin-dot {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    .pin-err-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--red);
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      min-height: 28px;
+    }
+
+    .keypad {
+      width: 100%;
+      max-width: 340px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .key-btn {
+      height: 66px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 26px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      user-select: none;
+      transition: transform 0.1s, background 0.1s;
+    }
+
+    .key-btn:active {
+      transform: scale(0.93);
+      background: var(--gold-soft);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .key-btn.action-key {
+      font-size: 18px;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+    }
+
+    /* =========================================================================
+       5. OWNER DASHBOARD (GPAY 3-COLUMN PEOPLE GRID + APPROVALS)
+       ========================================================================= */
+    .bento-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .bento-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 10px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 10px;
+      position: relative;
+    }
+
+    .bento-card.clickable {
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .bento-card.clickable:active { transform: scale(0.95); }
+
+    .bento-card.has-pending {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+
+    .bento-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .bento-val { font-size: 16px; font-weight: 900; line-height: 1.1; }
+    .bento-lbl { font-size: 10px; font-weight: 800; color: var(--text-sub); margin-top: 2px; }
+
+    .pending-count-pill {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(198, 40, 40, 0.4);
+    }
+
+    .people-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .person-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 8px 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s;
+      position: relative;
+    }
+
+    .person-card:active { transform: scale(0.95); box-shadow: var(--shadow-md); }
+
+    .person-card.add-tile {
+      border-style: dashed;
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      justify-content: center;
+    }
+
+    .person-avatar {
+      width: 66px;
+      height: 66px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid rgba(0, 0, 0, 0.14);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+      position: relative;
+    }
+
+    .today-badge {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      min-width: 26px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .pending-dot-badge {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.45);
+    }
+
+    .person-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-main);
+      text-align: center;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .person-bal {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .person-bal.neg { background: var(--red-bg); color: var(--red); }
+
+    /* =========================================================================
+       6. 3D SWIPEABLE 3-PAGE WORKER CARD
+       ========================================================================= */
+    .stage-3d {
+      perspective: 1400px;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-3d {
+      width: 100%;
+      border-radius: var(--radius-xl);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-lg);
+      border: 2.5px solid var(--gold);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-3d.flip-left { transform: rotateY(-18deg) translateX(-18px) scale(0.96); opacity: 0.4; }
+    .card-3d.flip-right { transform: rotateY(18deg) translateX(18px) scale(0.96); opacity: 0.4; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      z-index: 45;
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.1);
+    }
+
+    .nav-pill {
+      min-height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .nav-pill.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    /* =========================================================================
+       7. PAGE 1: CARD COVER & AADHAAR SECTION
+       ========================================================================= */
+    .id-banner {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .id-watermark {
+      position: absolute;
+      right: -28px;
+      bottom: -28px;
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .id-banner > *:not(.id-watermark) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .id-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #6b5314;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .id-big-logo {
+      width: 86px;
+      height: 86px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+      border: 3px solid currentColor;
+    }
+
+    .id-name { font-size: 24px; font-weight: 900; }
+
+    .id-chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .id-chip {
+      background: rgba(255, 255, 255, 0.88);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .id-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-surface);
+    }
+
+    .gpay-balance-card {
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid;
+    }
+
+    .gpay-balance-card.pos { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .gpay-balance-card.neg { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+    .call-owner-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #15803d;
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 13px 16px;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 14px;
+      box-shadow: 0 6px 16px rgba(21, 128, 61, 0.28);
+    }
+
+    .pin-share-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+
+    .id-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .big-jump-btn {
+      min-height: 76px;
+      border-radius: 18px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .big-jump-btn:active { transform: scale(0.96); }
+
+    /* Aadhaar Card Section & Lightbox */
+    .aadhaar-box {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .aadhaar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .aadhaar-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .aadhaar-hist-btn {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .aadhaar-hist-btn:active { transform: scale(0.95); }
+
+    .aadhaar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .aadhaar-slot {
+      background: var(--bg-surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .aadhaar-slot.has-img {
+      border-style: solid;
+      border-color: var(--gold);
+    }
+
+    .aadhaar-slot-lbl {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    .aadhaar-thumb-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .aadhaar-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .aadhaar-slot-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .aadhaar-mini-btn {
+      flex: 1;
+      min-height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .aadhaar-mini-btn.del {
+      flex: 0 0 32px;
+      color: var(--red);
+      border-color: var(--red-border);
+      background: var(--red-bg);
+    }
+
+    .aadhaar-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: vcSpin 0.75s linear infinite;
+    }
+
+    @keyframes vcSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .aadhaar-hist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .aadhaar-hist-thumb {
+      width: 72px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      background: var(--bg-surface);
+    }
+
+    .lightbox-img {
+      width: 100%;
+      max-height: 74vh;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #000;
+      display: block;
+    }
+
+    /* =========================================================================
+       8. PAGE 2: UNIFIED CONTINUOUS MULTI-MONTH ATTENDANCE LIST
+       ========================================================================= */
+    .att-scroll-wrap {
+      height: calc(100vh - 172px);
+      min-height: 440px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-app);
+      padding-bottom: 24px;
+    }
+
+    .load-older-bar {
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .month-block {
+      margin-bottom: 14px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .month-sticky-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .month-title {
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .month-badges { display: flex; align-items: center; gap: 6px; }
+
+    .mini-pill {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .day-list { display: flex; flex-direction: column; }
+
+    .day-row-wrap {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .day-row-wrap.is-today {
+      background: var(--gold-soft);
+      border-left: 4px solid var(--gold);
+    }
+
+    .day-row-wrap.locked {
+      background: var(--bg-subtle);
+      opacity: 0.48;
+    }
+
+    .day-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 8px;
+    }
+
+    .day-date-col {
+      min-width: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .day-num { font-size: 15px; font-weight: 900; line-height: 1.1; }
+    .day-wd { font-size: 10px; font-weight: 800; color: var(--text-sub); }
+    .day-row-wrap.is-today .day-num { color: var(--gold); }
+
+    .day-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .h-btn {
+      min-width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s;
+    }
+
+    .h-btn:active { transform: scale(0.92); }
+    .h-btn.act-H { background: #fef08a; color: #713f12; border-color: #eab308; }
+    .h-btn.act-P { background: #bbf7d0; color: #14532d; border-color: #22c55e; }
+    .h-btn.act-P15 { background: #bfdbfe; color: #1e3a8a; border-color: #3b82f6; }
+    .h-btn.act-PP { background: #ddd6fe; color: #4c1d95; border-color: #8b5cf6; }
+    .h-btn.act-X { background: #fecaca; color: #991b1b; border-color: #ef4444; }
+
+    .bhada-chip {
+      min-width: 48px;
+      height: 34px;
+      padding: 0 5px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bhada-chip.has-val {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pending-inline-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 8px 8px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .pend-act-btn {
+      min-width: 34px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .pend-act-btn.approve { background: #16a34a; }
+    .pend-act-btn.reject { background: #dc2626; }
+
+    .st-H { background: #fef08a; color: #713f12; }
+    .st-P { background: #bbf7d0; color: #14532d; }
+    .st-P15 { background: #bfdbfe; color: #1e3a8a; }
+    .st-PP { background: #ddd6fe; color: #4c1d95; }
+    .st-X { background: #fecaca; color: #991b1b; }
+    .st-none { background: var(--bg-subtle); color: var(--text-muted); }
+
+    /* =========================================================================
+       9. PAGE 3: HISAB / TOTALS & PAYMENT MODES
+       ========================================================================= */
+    .hisab-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scope-bar {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 5px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .scope-btn {
+      flex: 1;
+      min-height: 42px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .scope-btn.active {
+      background: var(--bg-surface);
+      color: var(--gold);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .month-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 10px;
+    }
+
+    .hisab-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .hisab-left { display: flex; align-items: center; gap: 10px; }
+
+    .hisab-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hisab-lbl { font-size: 14px; font-weight: 800; }
+    .hisab-sub { font-size: 11px; font-weight: 700; color: var(--text-sub); display: block; }
+
+    .hisab-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .mini-edit-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .adv-box {
+      background: var(--red-bg);
+      border: 1.5px solid var(--red-border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .adv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 2px;
+      border-top: 1px dashed var(--red-border);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--red);
+      gap: 6px;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+
+    .mode-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-opt {
+      min-height: 52px;
+      border-radius: 14px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .mode-opt.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    /* =========================================================================
+       10. MODALS, APPROVALS LIST, PHOTO PREVIEW & TOAST
+       ========================================================================= */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 10, 13, 0.72);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-bg.center { align-items: center; padding: 14px; }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-radius: 26px 26px 0 0;
+      padding: 18px 18px 24px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-bg.center .sheet { border-radius: 24px; }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .swatch {
+      height: 44px;
+      border-radius: 14px;
+      border: 2.5px solid rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      border-color: var(--text-main);
+      transform: scale(1.06);
+    }
+
+    .logo-tile {
+      height: 52px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .logo-tile.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .appr-group {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .appr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .slip-preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1d24;
+      color: #ffffff;
+      border: 1px solid var(--gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header class="top-bar" id="top-bar"></header>
+    <main class="main-area" id="main-area"></main>
+    <div id="bottom-nav-root"></div>
+    <div id="modal-root"></div>
+    <div id="toast-root"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =======================================================================
+       1. PRE-CONFIGURED GOOGLE SHEETS LIVE SYNC URL & CONSTANTS
+       ======================================================================= */
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyYhVEFvOQ10me3xvV7hectoFzGPB-bTsdqd56uz7C2663QuOg-Xmw9q8_33H65mm5uZw/exec';
+    const STORAGE_KEY = 'vish_contractors_hajiri_v2';
+
+    /* =======================================================================
+       2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO, THEMES & ICONS
+       ======================================================================= */
+    let _logoSeq = 0;
+
+    function getVishLogoSVG(size) {
+      const s = size || 84;
+      const gid = 'vcChampGold_' + (++_logoSeq);
+      return `
+        <svg width="${s}" height="${s}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block;filter:drop-shadow(0 4px 10px rgba(168,151,88,0.32))">
+          <defs>
+            <linearGradient id="${gid}" x1="14%" y1="10%" x2="86%" y2="90%">
+              <stop offset="0%" stop-color="#E2D79E"/>
+              <stop offset="50%" stop-color="#C9BA7B"/>
+              <stop offset="100%" stop-color="#A89758"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="48" fill="url(#${gid})" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+          <g stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M19 64 L32 77 C35 80 40 80 43 77 L48 72 L31 55 L19 60 C17 61 17 62 19 64 Z"/>
+            <path d="M26 64 L34 72 C35.5 73.5 38 73.5 39.5 72 L40.5 71 L30.5 61 L26 64 Z"/>
+            <path d="M34 55 L73 19 L82 28 L78 32 L75 30 L72 35 L69 33 L66 38 L63 36 L60 41 L57 39 L54 44 L51 42 L48 47 L45 45 L42 50 L39 48"/>
+          </g>
+          <g stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M40 43 L68 74 C71 77.5 76 78 79.5 74.5 C83 71 82.5 66 79 63 L49 34 Z" fill="url(#${gid})"/>
+            <path d="M24 37 L34 27 C39 22 47 20 54 22.5 C49.5 25.5 47 29.5 48 34 L39 43 L34 38 L30 42 L24 37 Z" fill="url(#${gid})"/>
+            <line x1="21" y1="34" x2="27" y2="40"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    function brandLogoSVG(size) {
+      return getVishLogoSVG(size);
+    }
+
+    const THEMES = {
+      gold: { id: 'gold', bg: '#FEF08A', ink: '#713F12', border: '#EAB308' },
+      teal: { id: 'teal', bg: '#99F6E4', ink: '#134E4A', border: '#14B8A6' },
+      coral: { id: 'coral', bg: '#FECACA', ink: '#7F1D1D', border: '#EF4444' },
+      indigo: { id: 'indigo', bg: '#C7D2FE', ink: '#312E81', border: '#6366F1' },
+      emerald: { id: 'emerald', bg: '#A7F3D0', ink: '#064E3B', border: '#10B981' },
+      rose: { id: 'rose', bg: '#FBCFE8', ink: '#831843', border: '#EC4899' },
+      amber: { id: 'amber', bg: '#FED7AA', ink: '#7C2D12', border: '#F97316' },
+      slate: { id: 'slate', bg: '#CBD5E1', ink: '#1E293B', border: '#64748B' }
+    };
+
+    const WORKER_LOGOS = {
+      furnishing: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 11a2 2 0 0 1 2 2v4h16v-4a2 2 0 0 1 2-2"/><path d="M4 17v2"/><path d="M20 17v2"/><path d="M2 13h20"/>',
+      painting: '<rect x="3" y="3" width="16" height="6" rx="2"/><path d="M19 6h2v4l-9 3v8"/>',
+      plumbing: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+      electrics: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      pop: '<path d="M3 21l7-7"/><path d="M10 14l9-9 2 2-9 9-2-2z"/><path d="M4 4h6v6H4z"/>',
+      tile: '<polygon points="12 2 22 12 12 22 2 12 12 2"/><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/>',
+      masonry: '<rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="5" x2="12" y2="12"/><line x1="8" y1="12" x2="8" y2="19"/><line x1="16" y1="12" x2="16" y2="19"/>',
+      helper: '<path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6h0"/><path d="M14 6h0a6 6 0 0 1 6 6v3"/>'
+    };
+
+    const TRADE_NAMES = {
+      furnishing: { hi: 'फर्निशिंग', en: 'Furnishing' },
+      painting: { hi: 'पेंटिंग', en: 'Painting' },
+      plumbing: { hi: 'प्लंबिंग', en: 'Plumbing' },
+      electrics: { hi: 'इलेक्ट्रिक', en: 'Electrics' },
+      pop: { hi: 'P.O.P', en: 'P.O.P' },
+      tile: { hi: 'टाइल', en: 'Tile' },
+      masonry: { hi: 'मिस्त्री', en: 'Masonry' },
+      helper: { hi: 'हेल्पर', en: 'Helper' }
+    };
+
+    function ico(name, size, sw) {
+      const sz = size || 22;
+      const w = sw || 2.2;
+      const map = {
+        back: '<polyline points="15 18 9 12 15 6"/>',
+        next: '<polyline points="9 18 15 12 9 6"/>',
+        up: '<polyline points="18 15 12 9 6 15"/>',
+        logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+        user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3L22 7l-3-3"/>',
+        plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+        edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+        trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        card: '<rect x="2" y="4" width="20" height="16" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/>',
+        calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+        rupee: '<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a4 4 0 0 0 0-8"/>',
+        bus: '<rect x="3" y="6" width="18" height="11" rx="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><line x1="3" y1="11" x2="21" y2="11"/>',
+        train: '<rect x="4" y="3" width="16" height="14" rx="2"/><line x1="4" y1="11" x2="20" y2="11"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/><path d="M8 17l-2 4m10-4l2 4"/>',
+        bag: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+        wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+        check: '<polyline points="20 6 9 17 4 12"/>',
+        close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+        sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>',
+        copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+        sparkle: '<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>',
+        alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+        cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+        upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+        share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+        bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+        camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+        cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+        upi: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+        bank: '<line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+        moreVert: '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+        refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+        history: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+        settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+      };
+      const path = WORKER_LOGOS[name] || map[name] || map.card;
+      return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">${path}</svg>`;
+    }
+
+    /* =======================================================================
+       3. HINDI / ENGLISH DICTIONARY (ENGLISH DIGITS 0-9 EVERYWHERE)
+       ======================================================================= */
+    const I18N = {
+      hi: {
+        company: 'विश कॉन्ट्रैक्टर्स',
+        tagline: 'Making houses into homes',
+        enterPin: '4 अंकों का PIN डालें',
+        wrongPin: 'गलत PIN',
+        workers: 'मज़दूर',
+        todayPresent: 'आज हाज़िर',
+        totalPayable: 'कुल बाकी देना',
+        approvals: 'मंज़ूरी बाकी',
+        noPending: 'कोई पेंडिंग हाज़िरी नहीं है',
+        approveAll: 'सब मंज़ूर करें',
+        workerSent: 'मज़दूर',
+        addNew: 'नया मज़दूर',
+        tabCard: 'कार्ड',
+        tabAtt: 'हाज़िरी',
+        tabHisab: 'हिसाब',
+        rate: 'रेट',
+        dailyBhada: 'रोज़ भाड़ा',
+        bachat: 'बचत',
+        pinLabel: 'PIN',
+        copied: 'PIN कॉपी हो गया',
+        earlier: 'पुराने महीने देखें',
+        month: 'महीना',
+        allMonths: 'सब महीने',
+        hajiri: 'हाज़री',
+        pagar: 'पगार',
+        bhada: 'भाड़ा',
+        extraBhada: 'अतिरिक्त भाड़ा',
+        pass: 'पास',
+        extra: 'अलग से',
+        total: 'टोटल',
+        liya: 'लिया',
+        addLiya: '+ ₹ लिया',
+        cash: 'नकद',
+        upi: 'यूपीआई',
+        bank: 'बैंक',
+        exportSlip: 'पर्ची फोटो (Export Slip)',
+        downloadPhoto: 'फोटो डाउनलोड करें',
+        sharePhoto: 'शेयर करें',
+        save: 'सेव करें',
+        edit: 'एडिट',
+        del: 'हटाएं',
+        cancel: 'रद्द करें',
+        confirmDel: 'क्या आप इस मज़दूर का कार्ड हटाना चाहते हैं?',
+        name: 'मज़दूर का नाम',
+        color: 'कार्ड का रंग',
+        logo: 'काम का लोगो',
+        ownerSettings: 'मालिक सेटिंग्स',
+        ownerPhone: 'मालिक मोबाइल नंबर',
+        companyName: 'कंपनी का नाम',
+        syncUrlLabel: 'Google Sheet Sync URL',
+        pushNow: 'शीट पर डेटा भेजें',
+        callOwner: 'मालिक को कॉल करें',
+        noteOpt: 'नोट (वैकल्पिक)',
+        newPin: '4 अंकों का PIN',
+        dupPin: 'यह PIN पहले से उपयोग में है',
+        badPin: 'सही 4 अंकों का PIN डालें',
+        badName: 'मज़दूर का नाम डालें',
+        futureLock: 'आगे की तारीख लॉक है',
+        saved: 'सेव हो गया',
+        approvedToast: 'हाज़िरी मंज़ूर हो गई',
+        rejectedToast: 'पेंडिंग हटाया गया',
+        syncLive: 'लाइव',
+        syncing: 'सिंक...',
+        syncOffline: 'ऑफ़लाइन',
+        syncedToast: 'शीट से सिंक हो गया',
+        pushedToast: 'शीट पर डेटा सेव हो गया',
+        offlineToast: 'ऑफ़लाइन — लोकल सेव',
+        menuLang: 'भाषा: हिंदी / EN',
+        menuThemeDark: 'थीम: डार्क मोड',
+        menuThemeLight: 'थीम: लाइट मोड',
+        menuSync: 'डेटा सिंक करें',
+        menuSettings: 'सेटिंग्स',
+        menuLogout: 'लॉगआउट',
+        aadhaarTitle: 'आधार कार्ड',
+        aadhaarFront: 'आगे (Front)',
+        aadhaarBack: 'पीछे (Back)',
+        aadhaarUpload: 'अपलोड',
+        aadhaarChange: 'बदलें',
+        aadhaarPick: 'फोटो डालें',
+        aadhaarUploading: 'अपलोड...',
+        aadhaarHistory: 'स्थायी इतिहास',
+        aadhaarNoHist: 'अभी तक कोई आधार अपलोड नहीं हुआ है',
+        aadhaarUploaded: 'आधार Drive में सेव हो गया',
+        aadhaarFail: 'आधार अपलोड नहीं हो सका',
+        aadhaarCleared: 'कार्ड से हटाया (Drive में सुरक्षित)',
+        badAmount: 'सही रकम डालें'
+      },
+      en: {
+        company: 'Vish Contractors',
+        tagline: 'Making houses into homes',
+        enterPin: 'Enter 4-Digit PIN',
+        wrongPin: 'Invalid PIN',
+        workers: 'Workers',
+        todayPresent: 'Present Today',
+        totalPayable: 'Total Payable',
+        approvals: 'Approvals',
+        noPending: 'No pending hajiri requests',
+        approveAll: 'Approve All',
+        workerSent: 'Worker',
+        addNew: 'Add Worker',
+        tabCard: 'Card',
+        tabAtt: 'Hajiri',
+        tabHisab: 'Hisab',
+        rate: 'Rate',
+        dailyBhada: 'Daily Bhada',
+        bachat: 'Remaining',
+        pinLabel: 'PIN',
+        copied: 'PIN Copied!',
+        earlier: 'Load Earlier Months',
+        month: 'Month',
+        allMonths: 'All Months',
+        hajiri: 'Hajiri',
+        pagar: 'Wages',
+        bhada: 'Bhada',
+        extraBhada: 'Extra Bhada',
+        pass: 'Train Pass',
+        extra: 'Extra',
+        total: 'Total',
+        liya: 'Given',
+        addLiya: '+ ₹ Given',
+        cash: 'Cash',
+        upi: 'UPI',
+        bank: 'Bank',
+        exportSlip: 'Export Photo Slip',
+        downloadPhoto: 'Download Photo',
+        sharePhoto: 'Share',
+        save: 'Save',
+        edit: 'Edit',
+        del: 'Delete',
+        cancel: 'Cancel',
+        confirmDel: 'Delete this worker card permanently?',
+        name: 'Worker Name',
+        color: 'Card Color',
+        logo: 'Trade Logo',
+        ownerSettings: 'Owner Settings',
+        ownerPhone: 'Owner Mobile No.',
+        companyName: 'Company Name',
+        syncUrlLabel: 'Google Sheet Sync URL',
+        pushNow: 'Push Local Data to Sheet Now',
+        callOwner: 'Call Owner',
+        noteOpt: 'Note (Optional)',
+        newPin: '4-Digit PIN',
+        dupPin: 'PIN already in use',
+        badPin: 'Enter a valid 4-digit PIN',
+        badName: 'Enter worker name',
+        futureLock: 'Future dates are locked',
+        saved: 'Saved!',
+        approvedToast: 'Hajiri approved',
+        rejectedToast: 'Pending entry rejected',
+        syncLive: 'Live',
+        syncing: 'Syncing',
+        syncOffline: 'Offline',
+        syncedToast: 'Synced with Google Sheet',
+        pushedToast: 'Pushed to Google Sheet',
+        offlineToast: 'Offline — saved locally',
+        menuLang: 'Language: EN / हिं',
+        menuThemeDark: 'Theme: Dark Mode',
+        menuThemeLight: 'Theme: Light Mode',
+        menuSync: 'Sync Now',
+        menuSettings: 'Settings',
+        menuLogout: 'Logout',
+        aadhaarTitle: 'Aadhaar Card',
+        aadhaarFront: 'Front Side',
+        aadhaarBack: 'Back Side',
+        aadhaarUpload: 'Upload',
+        aadhaarChange: 'Change',
+        aadhaarPick: 'Add Photo',
+        aadhaarUploading: 'Uploading...',
+        aadhaarHistory: 'Permanent History',
+        aadhaarNoHist: 'No Aadhaar uploads yet',
+        aadhaarUploaded: 'Saved permanently to Drive',
+        aadhaarFail: 'Aadhaar upload failed',
+        aadhaarCleared: 'Cleared from card (kept in Drive)',
+        badAmount: 'Enter a valid amount'
+      }
+    };
+
+    const MONTHS_HI = ['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+    const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAYS_HI = ['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि'];
+    const DAYS_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    const HAJIRI_META = {
+      H: { mult: 0.5, label: '½', cls: 'st-H', actCls: 'act-H', canvasColor: '#b45309' },
+      P: { mult: 1.0, label: 'P', cls: 'st-P', actCls: 'act-P', canvasColor: '#15803d' },
+      P15: { mult: 1.5, label: 'P½', cls: 'st-P15', actCls: 'act-P15', canvasColor: '#1d4ed8' },
+      PP: { mult: 2.0, label: 'PP', cls: 'st-PP', actCls: 'act-PP', canvasColor: '#6d28d9' },
+      X: { mult: 0.0, label: '✕', cls: 'st-X', actCls: 'act-X', canvasColor: '#dc2626' }
+    };
+
+    /* =======================================================================
+       4. SAFE DATE & NUMBER HELPERS (STRICT NO-FUTURE-DATE GUARD)
+       ======================================================================= */
+    function toSafeNum(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      if (typeof v === 'string') {
+        const n = Number(v.replace(/,/g, '').trim());
+        return Number.isFinite(n) ? n : 0;
+      }
+      if (v && typeof v === 'object') {
+        if ('amount' in v) return toSafeNum(v.amount);
+        if ('val' in v) return toSafeNum(v.val);
+      }
+      return 0;
+    }
+
+    function getTodayMidnight() {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function toYMD(y, m0, d) { return `${y}-${pad2(m0 + 1)}-${pad2(d)}`; }
+    function toYM(y, m0) { return `${y}-${pad2(m0 + 1)}`; }
+
+    function isFutureDate(y, m0, d) {
+      return new Date(y, m0, d).getTime() > getTodayMidnight().getTime();
+    }
+
+    function isTodayDate(y, m0, d) {
+      const t0 = getTodayMidnight();
+      return t0.getFullYear() === y && t0.getMonth() === m0 && t0.getDate() === d;
+    }
+
+    function formatMonthTitle(y, m0) {
+      return `${db.lang === 'en' ? MONTHS_EN[m0] : MONTHS_HI[m0]} ${y}`;
+    }
+
+    function formatShortDate(ymd) {
+      if (!ymd || !String(ymd).includes('-')) return ymd || '';
+      const p = String(ymd).split('-').map(Number);
+      const mArr = db.lang === 'en' ? MONTHS_EN : MONTHS_HI;
+      return `${p[2]} ${mArr[(p[1] || 1) - 1] || ''}`;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const mArr = db.lang === 'en' ? MONTHS_EN : MONTHS_HI;
+        return `${d.getDate()} ${mArr[d.getMonth()]} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      } catch (e) {
+        return String(iso);
+      }
+    }
+
+    function formatPhoneDisplay(num) {
+      const clean = String(num || '9224263821').replace(/\D/g, '');
+      if (clean.length === 10) return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
+      return clean ? `+91 ${clean}` : '+91 92242 63821';
+    }
+
+    function getMonthList(countBack) {
+      const now = getTodayMidnight();
+      const list = [];
+      for (let i = countBack - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        list.push({ y: d.getFullYear(), m0: d.getMonth(), ym: toYM(d.getFullYear(), d.getMonth()) });
+      }
+      return list;
+    }
+
+    /* =======================================================================
+       5. DATA NORMALIZATION, STORAGE & GOOGLE SHEETS LIVE SYNC
+       ======================================================================= */
+    let memoryFallback = null;
+    let pushTimer = null;
+    let syncGen = 0;
+
+    function extractPendingVal(p) {
+      if (typeof p === 'string') return p;
+      if (p && typeof p === 'object' && typeof p.val === 'string') return p.val;
+      return null;
+    }
+
+    function normalizeWorker(w) {
+      if (!w || typeof w !== 'object') return w;
+      w.id = String(w.id || ('w_' + Math.random().toString(36).slice(2, 8)));
+      w.name = String(w.name || 'Worker');
+      w.pin = String(w.pin || '');
+      w.rate = toSafeNum(w.rate);
+      w.defaultBhada = toSafeNum(w.defaultBhada);
+      if (!THEMES[w.color]) w.color = 'gold';
+      if (!WORKER_LOGOS[w.logo]) w.logo = 'furnishing';
+
+      if (!w.attendance || typeof w.attendance !== 'object') w.attendance = {};
+      if (!w.pendingAttendance || typeof w.pendingAttendance !== 'object') w.pendingAttendance = {};
+      if (!w.dailyBhada || typeof w.dailyBhada !== 'object') w.dailyBhada = {};
+      if (!w.extras || typeof w.extras !== 'object') w.extras = {};
+      if (!Array.isArray(w.advances)) w.advances = [];
+
+      // Normalize pendingAttendance entries (handles both object { val, ts } and string forms)
+      const normPending = {};
+      Object.keys(w.pendingAttendance).forEach(ymd => {
+        const rawP = w.pendingAttendance[ymd];
+        if (rawP && typeof rawP === 'object' && 'val' in rawP) {
+          normPending[ymd] = { val: String(rawP.val || ''), ts: toSafeNum(rawP.ts) || Date.now() };
+        } else if (typeof rawP === 'string' && HAJIRI_META[rawP]) {
+          normPending[ymd] = { val: rawP, ts: Date.now() };
+        }
+      });
+      w.pendingAttendance = normPending;
+
+      // Normalize dailyBhada numbers
+      Object.keys(w.dailyBhada).forEach(ymd => {
+        w.dailyBhada[ymd] = toSafeNum(w.dailyBhada[ymd]);
+      });
+
+      // Normalize extras numbers
+      Object.keys(w.extras).forEach(ym => {
+        const m = w.extras[ym];
+        if (m && typeof m === 'object') {
+          w.extras[ym] = {
+            lumpBhada: toSafeNum(m.lumpBhada),
+            trainPass: toSafeNum(m.trainPass),
+            extraAmt: toSafeNum(m.extraAmt)
+          };
+        }
+      });
+
+      // Normalize advances
+      w.advances = w.advances.filter(a => a && typeof a === 'object').map(a => ({
+        id: String(a.id || ('a_' + Math.random().toString(36).slice(2, 8))),
+        date: String(a.date || ''),
+        amount: toSafeNum(a.amount != null ? a.amount : a.amt),
+        mode: String(a.mode || 'cash'),
+        note: String(a.note || '')
+      }));
+
+      // Normalize Aadhaar front/back + permanent history
+      if (!w.aadhaar || typeof w.aadhaar !== 'object') {
+        w.aadhaar = { front: null, back: null, history: [] };
+      } else {
+        if (!Array.isArray(w.aadhaar.history)) w.aadhaar.history = [];
+        if (w.aadhaar.front && typeof w.aadhaar.front !== 'object') w.aadhaar.front = null;
+        if (w.aadhaar.back && typeof w.aadhaar.back !== 'object') w.aadhaar.back = null;
+      }
+
+      // Migrate legacy v1 structure if present in Google Sheet
+      if (w.att && typeof w.att === 'object') {
+        Object.keys(w.att).forEach(ymd => {
+          const e = w.att[ymd];
+          if (e && e.s && !w.attendance[ymd]) {
+            w.attendance[ymd] = e.s === 'half' ? 'H' : e.s === 'dedhi' ? 'P15' : e.s;
+          }
+          if (e && toSafeNum(e.b) > 0 && w.dailyBhada[ymd] == null) {
+            w.dailyBhada[ymd] = toSafeNum(e.b);
+          }
+        });
+        delete w.att;
+      }
+      if (w.months && typeof w.months === 'object') {
+        Object.keys(w.months).forEach(ym => {
+          const m = w.months[ym];
+          if (!w.extras[ym]) {
+            w.extras[ym] = {
+              lumpBhada: toSafeNum(m.lumpBhada),
+              trainPass: toSafeNum(m.pass),
+              extraAmt: toSafeNum(m.extra)
+            };
+          }
+          if (Array.isArray(m.advances)) {
+            m.advances.forEach(a => {
+              if (!w.advances.some(x => x.id === a.id)) {
+                w.advances.push({
+                  id: a.id || ('a_' + Math.random().toString(36).slice(2, 8)),
+                  date: a.date || (ym + '-01'),
+                  amount: toSafeNum(a.amt != null ? a.amt : a.amount),
+                  mode: a.mode || 'cash',
+                  note: a.note || ''
+                });
+              }
+            });
+          }
+        });
+        delete w.months;
+      }
+      return w;
+    }
+
+    function seedSampleWorkerData(pattern, defaultBhada) {
+      const today = getTodayMidnight();
+      const attendance = {};
+      const dailyBhada = {};
+      const statuses = ['P', 'P', 'P15', 'P', 'PP', 'H', 'X'];
+      for (let mOffset = 1; mOffset >= 0; mOffset--) {
+        const ref = new Date(today.getFullYear(), today.getMonth() - mOffset, 1);
+        const daysInM = new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate();
+        for (let d = 1; d <= daysInM; d++) {
+          if (isFutureDate(ref.getFullYear(), ref.getMonth(), d)) break;
+          const st = statuses[(d + pattern) % statuses.length];
+          const ymd = toYMD(ref.getFullYear(), ref.getMonth(), d);
+          attendance[ymd] = st;
+          if (st !== 'X') dailyBhada[ymd] = defaultBhada;
+        }
+      }
+      return { attendance, dailyBhada };
+    }
+
+    function createDefaultDB() {
+      const today = getTodayMidnight();
+      const curYM = toYM(today.getFullYear(), today.getMonth());
+      const prevD = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const prevYM = toYM(prevD.getFullYear(), prevD.getMonth());
+      const todayStr = toYMD(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const s1 = seedSampleWorkerData(1, 30);
+      const s2 = seedSampleWorkerData(2, 20);
+      const s3 = seedSampleWorkerData(3, 25);
+      const s4 = seedSampleWorkerData(4, 40);
+
+      return {
+        lang: 'hi',
+        theme: 'light',
+        companyName: 'Vish Contractors',
+        ownerPin: '8525',
+        ownerPhone: '9224263821',
+        syncUrl: DEFAULT_SYNC_URL,
+        workers: [
+          {
+            id: 'w1', name: 'राजू', pin: '1111', rate: 600, defaultBhada: 30, color: 'gold', logo: 'furnishing',
+            attendance: s1.attendance, pendingAttendance: {}, dailyBhada: s1.dailyBhada,
+            aadhaar: { front: null, back: null, history: [] },
+            extras: {
+              [prevYM]: { lumpBhada: 100, trainPass: 250, extraAmt: 150 },
+              [curYM]: { lumpBhada: 0, trainPass: 250, extraAmt: 50 }
+            },
+            advances: [
+              { id: 'a1', date: `${prevYM}-15`, amount: 4000, mode: 'upi', note: 'खाना' },
+              { id: 'a2', date: todayStr, amount: 500, mode: 'cash', note: '' }
+            ]
+          },
+          {
+            id: 'w2', name: 'सुनील', pin: '2222', rate: 550, defaultBhada: 20, color: 'teal', logo: 'painting',
+            attendance: s2.attendance, pendingAttendance: {}, dailyBhada: s2.dailyBhada,
+            aadhaar: { front: null, back: null, history: [] },
+            extras: {
+              [prevYM]: { lumpBhada: 50, trainPass: 250, extraAmt: 0 },
+              [curYM]: { lumpBhada: 0, trainPass: 250, extraAmt: 0 }
+            },
+            advances: [
+              { id: 'a3', date: `${prevYM}-12`, amount: 3000, mode: 'bank', note: '' }
+            ]
+          },
+          {
+            id: 'w3', name: 'अमित', pin: '3333', rate: 650, defaultBhada: 25, color: 'rose', logo: 'plumbing',
+            attendance: s3.attendance, pendingAttendance: {}, dailyBhada: s3.dailyBhada,
+            aadhaar: { front: null, back: null, history: [] },
+            extras: {
+              [prevYM]: { lumpBhada: 0, trainPass: 250, extraAmt: 100 },
+              [curYM]: { lumpBhada: 0, trainPass: 0, extraAmt: 0 }
+            },
+            advances: [
+              { id: 'a4', date: `${prevYM}-20`, amount: 2500, mode: 'cash', note: '' }
+            ]
+          },
+          {
+            id: 'w4', name: 'विकास', pin: '4444', rate: 700, defaultBhada: 40, color: 'emerald', logo: 'electrics',
+            attendance: s4.attendance, pendingAttendance: {}, dailyBhada: s4.dailyBhada,
+            aadhaar: { front: null, back: null, history: [] },
+            extras: {
+              [prevYM]: { lumpBhada: 150, trainPass: 250, extraAmt: 0 },
+              [curYM]: { lumpBhada: 0, trainPass: 250, extraAmt: 0 }
+            },
+            advances: [
+              { id: 'a5', date: `${prevYM}-18`, amount: 5000, mode: 'upi', note: '' }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadLocalDB() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.workers) && parsed.ownerPin) {
+            if (!parsed.syncUrl) parsed.syncUrl = DEFAULT_SYNC_URL;
+            parsed.workers.forEach(normalizeWorker);
+            return parsed;
+          }
+        }
+      } catch (e) {
+        if (memoryFallback) return memoryFallback;
+      }
+      const def = createDefaultDB();
+      memoryFallback = def;
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(def)); } catch (e) {}
+      return def;
+    }
+
+    let db = loadLocalDB();
+
+    const nowInit = getTodayMidnight();
+    const ui = {
+      screen: 'login',
+      role: null,
+      pinInput: '',
+      pinShake: false,
+      pinError: false,
+      workerId: null,
+      page: 1,
+      flipClass: '',
+      monthsLoaded: 4,
+      hisabScope: 'month',
+      hisabYM: toYM(nowInit.getFullYear(), nowInit.getMonth()),
+      syncStatus: 'syncing',
+      hasPendingPush: false,
+      isPushing: false,
+      lastSlipDataUrl: '',
+      menuOpen: false,
+      aadhaarUploading: {}
+    };
+
+    function saveLocalOnly() {
+      memoryFallback = db;
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    function saveDB(shouldPushToCloud) {
+      syncGen++;
+      saveLocalOnly();
+      if (shouldPushToCloud !== false) {
+        ui.hasPendingPush = true;
+        scheduleCloudPush();
+      }
+    }
+
+    function getSyncUrl() {
+      return (db.syncUrl && db.syncUrl.trim()) ? db.syncUrl.trim() : DEFAULT_SYNC_URL;
+    }
+
+    function setSyncStatus(status) {
+      ui.syncStatus = status;
+      renderTopBar();
+    }
+
+    async function syncFromSheet(showToast) {
+      const url = getSyncUrl();
+      if (!url) { setSyncStatus('offline'); return; }
+      const startGen = syncGen;
+      setSyncStatus('syncing');
+      try {
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) { data = null; }
+
+        // Prevent stale GET response from overwriting local edits made while GET was in flight
+        if (syncGen !== startGen || ui.hasPendingPush || ui.isPushing) {
+          setSyncStatus(ui.hasPendingPush ? 'syncing' : 'live');
+          return;
+        }
+
+        if (data && typeof data === 'object') {
+          const hasWorkers = Array.isArray(data.workers) && data.workers.length > 0;
+          const hasSettings = !!(data.ownerPin || data.companyName || data.ownerPhone);
+          if (hasWorkers || hasSettings) {
+            const keepLang = db.lang;
+            const keepTheme = db.theme;
+            const keepUrl = db.syncUrl || DEFAULT_SYNC_URL;
+            if (hasWorkers) {
+              db.workers = data.workers.map(normalizeWorker);
+            }
+            if (data.companyName) db.companyName = String(data.companyName);
+            if (data.ownerPin) db.ownerPin = String(data.ownerPin);
+            if (data.ownerPhone) db.ownerPhone = String(data.ownerPhone);
+            db.lang = keepLang;
+            db.theme = keepTheme;
+            db.syncUrl = keepUrl;
+            saveLocalOnly();
+            render(false);
+          }
+        }
+        setSyncStatus('live');
+        if (showToast) toast(t('syncedToast'));
+      } catch (err) {
+        setSyncStatus('offline');
+        if (showToast) toast(t('offlineToast'));
+      }
+    }
+
+    function scheduleCloudPush() {
+      clearTimeout(pushTimer);
+      setSyncStatus('syncing');
+      pushTimer = setTimeout(() => { pushToSheet(false); }, 500);
+    }
+
+    async function pushToSheet(showToast) {
+      const url = getSyncUrl();
+      if (!url) { setSyncStatus('offline'); return; }
+      const pushEpoch = syncGen;
+      ui.isPushing = true;
+      setSyncStatus('syncing');
+      try {
+        const payload = {
+          companyName: db.companyName,
+          ownerPin: db.ownerPin,
+          ownerPhone: db.ownerPhone,
+          workers: db.workers,
+          updatedAt: new Date().toISOString()
+        };
+        const res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (syncGen === pushEpoch) {
+          ui.hasPendingPush = false;
+        }
+        setSyncStatus(ui.hasPendingPush ? 'syncing' : 'live');
+        if (showToast) toast(t('pushedToast'));
+      } catch (err) {
+        setSyncStatus('offline');
+        if (showToast) toast(t('offlineToast'));
+      } finally {
+        ui.isPushing = false;
+      }
+    }
+
+    function t(k) { return (I18N[db.lang] && I18N[db.lang][k]) || k; }
+    function fmt(n) { return toSafeNum(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', db.theme === 'dark');
+    }
+
+    function toast(msg, isError) {
+      const root = document.getElementById('toast-root');
+      if (!root) return;
+      root.innerHTML = `<div class="toast" style="${isError ? 'border-color:var(--red);' : ''}">${ico(isError ? 'alert' : 'check', 16)}<span>${esc(msg)}</span></div>`;
+      clearTimeout(window._vcToastTimer);
+      window._vcToastTimer = setTimeout(() => { root.innerHTML = ''; }, 2300);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      toast(t('copied'));
+    }
+
+    /* =======================================================================
+       6. STEALTH MERGE, APPROVAL COUNTERS & CALCULATIONS
+       ======================================================================= */
+    function getWorker(id) {
+      return db.workers.find(w => w.id === id) || null;
+    }
+
+    function ensureExtras(w, ym) {
+      if (!w.extras) w.extras = {};
+      if (!w.extras[ym]) w.extras[ym] = { lumpBhada: 0, trainPass: 0, extraAmt: 0 };
+      return w.extras[ym];
+    }
+
+    function isPinDuplicate(pin, ignoreWorkerId) {
+      if (ignoreWorkerId !== 'OWNER' && db.ownerPin === pin) return true;
+      return db.workers.some(w => w.id !== ignoreWorkerId && w.pin === pin);
+    }
+
+    function generateUnusedPin() {
+      for (let i = 0; i < 200; i++) {
+        const c = String(Math.floor(1000 + Math.random() * 9000));
+        if (!isPinDuplicate(c, null)) return c;
+      }
+      return '9999';
+    }
+
+    function getWorkerPendingCount(w) {
+      if (!w || !w.pendingAttendance) return 0;
+      return Object.keys(w.pendingAttendance).filter(k => extractPendingVal(w.pendingAttendance[k]) !== null).length;
+    }
+
+    function getTotalPendingCount() {
+      return db.workers.reduce((sum, w) => sum + getWorkerPendingCount(w), 0);
+    }
+
+    // CRITICAL STEALTH RULE:
+    // - For Owner ('owner'): ONLY confirmed `w.attendance` is used for books & slip.
+    // - For Worker ('worker'): Seamlessly merge `w.pendingAttendance` over `w.attendance` so they see their own entries normally.
+    function getEffectiveAttendanceMap(w, includePendingForWorker) {
+      const base = Object.assign({}, w.attendance || {});
+      if (includePendingForWorker && w.pendingAttendance) {
+        Object.keys(w.pendingAttendance).forEach(ymd => {
+          const val = extractPendingVal(w.pendingAttendance[ymd]);
+          if (val === null) return;
+          if (val === '') {
+            delete base[ymd];
+          } else {
+            base[ymd] = val;
+          }
+        });
+      }
+      return base;
+    }
+
+    function calcStats(w, scopeYM, includePendingForWorker) {
+      const attMap = getEffectiveAttendanceMap(w, !!includePendingForWorker);
+      let hajiri = 0;
+      let dailyBhada = 0;
+      let lumpBhada = 0;
+      let trainPass = 0;
+      let extraAmt = 0;
+      let liya = 0;
+      const advances = [];
+
+      Object.keys(attMap).forEach(ymd => {
+        if (scopeYM !== 'ALL' && !ymd.startsWith(scopeYM)) return;
+        const val = attMap[ymd];
+        if (val && HAJIRI_META[val]) hajiri += HAJIRI_META[val].mult;
+      });
+
+      const bhadaMap = w.dailyBhada || {};
+      Object.keys(bhadaMap).forEach(ymd => {
+        if (scopeYM !== 'ALL' && !ymd.startsWith(scopeYM)) return;
+        const bVal = toSafeNum(bhadaMap[ymd]);
+        if (bVal > 0) dailyBhada += bVal;
+      });
+
+      const extras = w.extras || {};
+      Object.keys(extras).forEach(ym => {
+        if (scopeYM !== 'ALL' && ym !== scopeYM) return;
+        const m = extras[ym];
+        if (!m) return;
+        lumpBhada += toSafeNum(m.lumpBhada);
+        trainPass += toSafeNum(m.trainPass);
+        extraAmt += toSafeNum(m.extraAmt);
+      });
+
+      (w.advances || []).forEach(a => {
+        if (scopeYM !== 'ALL' && !String(a.date || '').startsWith(scopeYM)) return;
+        liya += toSafeNum(a.amount);
+        advances.push(a);
+      });
+
+      advances.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      const rate = toSafeNum(w.rate);
+      const pagar = hajiri * rate;
+      const totalBhada = dailyBhada + lumpBhada;
+      const total = pagar + totalBhada + trainPass + extraAmt;
+      const bachat = total - liya;
+      return { hajiri, rate, pagar, dailyBhada, lumpBhada, totalBhada, trainPass, extraAmt, total, liya, bachat, advances };
+    }
+
+    /* =======================================================================
+       7. MASTER RENDER & TOP BAR (3-DOT MINI MENU)
+       ======================================================================= */
+    function render(scrollToCurrentMonth) {
+      applyTheme();
+      renderTopBar();
+      const navRoot = document.getElementById('bottom-nav-root');
+      if (ui.screen === 'login') {
+        if (navRoot) navRoot.innerHTML = '';
+        renderLogin();
+      } else if (ui.screen === 'home') {
+        if (navRoot) navRoot.innerHTML = '';
+        renderHome();
+      } else if (ui.screen === 'card') {
+        renderCard(!!scrollToCurrentMonth);
+        renderBottomNav();
+      }
+    }
+
+    function renderTopBar() {
+      const bar = document.getElementById('top-bar');
+      if (!bar) return;
+      let left = '';
+      const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
+
+      if (ui.screen === 'card' && ui.role === 'owner') {
+        const w = getWorker(ui.workerId);
+        left = `
+          <button class="icon-btn" onclick="VC.goHome()" aria-label="Back">${ico('back', 20)}</button>
+          ${brandLogoSVG(30)}
+          <span class="top-title">${w ? esc(w.name) : esc(compLabel)}</span>
+        `;
+      } else if (ui.screen === 'card' && ui.role === 'worker') {
+        const w = getWorker(ui.workerId);
+        left = `
+          ${brandLogoSVG(32)}
+          <span class="top-title">${w ? esc(w.name) : esc(compLabel)}</span>
+        `;
+      } else {
+        left = `
+          ${brandLogoSVG(32)}
+          <span class="top-title">${esc(compLabel)}</span>
+        `;
+      }
+
+      const isOwner = ui.role === 'owner';
+      const isLoggedIn = ui.screen !== 'login';
+      const pendingCount = isOwner ? getTotalPendingCount() : 0;
+
+      let menuHtml = '';
+      if (ui.menuOpen) {
+        menuHtml = `
+          <div class="mini-menu" role="menu">
+            <button class="mini-menu-item" onclick="VC.closeMenu(); VC.toggleLang()">
+              <span class="mini-menu-left">${ico('globe', 18)} <span>${t('menuLang')}</span></span>
+            </button>
+            <button class="mini-menu-item" onclick="VC.closeMenu(); VC.toggleTheme()">
+              <span class="mini-menu-left">${db.theme === 'dark' ? ico('sun', 18) : ico('moon', 18)} <span>${db.theme === 'dark' ? t('menuThemeLight') : t('menuThemeDark')}</span></span>
+            </button>
+            ${isOwner ? `
+              <div class="mini-menu-sep"></div>
+              <button class="mini-menu-item" onclick="VC.closeMenu(); VC.openApprovalsModal()">
+                <span class="mini-menu-left">${ico('bell', 18)} <span>${t('approvals')}</span></span>
+                ${pendingCount > 0 ? `<span class="mini-menu-badge">${pendingCount}</span>` : ''}
+              </button>
+            ` : ''}
+            ${isLoggedIn ? `
+              <button class="mini-menu-item" onclick="VC.closeMenu(); VC.manualSync()">
+                <span class="mini-menu-left">${ico('refresh', 18)} <span>${t('menuSync')}</span></span>
+              </button>
+            ` : ''}
+            ${isOwner ? `
+              <button class="mini-menu-item" onclick="VC.closeMenu(); VC.openOwnerSettings()">
+                <span class="mini-menu-left">${ico('settings', 18)} <span>${t('menuSettings')}</span></span>
+              </button>
+            ` : ''}
+            ${isLoggedIn ? `
+              <div class="mini-menu-sep"></div>
+              <button class="mini-menu-item danger" onclick="VC.closeMenu(); VC.logout()">
+                <span class="mini-menu-left">${ico('logout', 18)} <span>${t('menuLogout')}</span></span>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      bar.innerHTML = `
+        <div class="top-left">${left}</div>
+        <div class="top-right">
+          <div class="menu-wrap">
+            <button class="icon-btn" onclick="VC.toggleMenu()" aria-label="Menu" aria-expanded="${ui.menuOpen ? 'true' : 'false'}">
+              ${ico('moreVert', 22)}
+              ${pendingCount > 0 ? '<span class="menu-notif-dot"></span>' : ''}
+            </button>
+            ${menuHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =======================================================================
+       8. PIN-ONLY NUMERIC LOGIN SCREEN
+       ======================================================================= */
+    function renderLogin() {
+      const main = document.getElementById('main-area');
+      if (!main) return;
+      const dots = [0, 1, 2, 3].map(i => `<div class="pin-dot ${i < ui.pinInput.length ? 'filled' : ''}"></div>`).join('');
+      const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
+
+      main.innerHTML = `
+        <div class="pin-screen">
+          <div class="pin-brand">
+            ${brandLogoSVG(88)}
+            <div class="pin-company">${esc(compLabel)}</div>
+            <div class="pin-tagline">${t('tagline')}</div>
+            <div style="margin-top:6px;font-size:14px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
+              ${ico('lock', 16)} <span>${t('enterPin')}</span>
+            </div>
+            <div class="pin-dots ${ui.pinShake ? 'shake' : ''}">
+              ${dots}
+            </div>
+            ${ui.pinError ? `<div class="pin-err-pill">${ico('alert', 15)} <span>${t('wrongPin')}</span></div>` : `<div style="height:28px;"></div>`}
+          </div>
+
+          <div class="keypad">
+            ${[1,2,3,4,5,6,7,8,9].map(n => `
+              <button class="key-btn" onclick="VC.pinKey('${n}')">${n}</button>
+            `).join('')}
+            <button class="key-btn action-key" onclick="VC.pinClear()">C</button>
+            <button class="key-btn" onclick="VC.pinKey('0')">0</button>
+            <button class="key-btn action-key" onclick="VC.pinBack()" aria-label="Backspace">${ico('backspace', 24)}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function verifyPin() {
+      const code = ui.pinInput;
+      const todayNow = getTodayMidnight();
+      if (code === db.ownerPin) {
+        ui.role = 'owner';
+        ui.screen = 'home';
+        ui.pinInput = '';
+        ui.pinError = false;
+        render(false);
+        syncFromSheet(false);
+        return;
+      }
+      const w = db.workers.find(x => x.pin === code);
+      if (w) {
+        ui.role = 'worker';
+        ui.workerId = w.id;
+        ui.page = 1;
+        ui.monthsLoaded = 4;
+        ui.hisabScope = 'month';
+        ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        ui.screen = 'card';
+        ui.pinInput = '';
+        ui.pinError = false;
+        render(false);
+        syncFromSheet(false);
+        return;
+      }
+      ui.pinShake = true;
+      ui.pinError = true;
+      renderLogin();
+      setTimeout(() => {
+        ui.pinShake = false;
+        ui.pinInput = '';
+        if (ui.screen === 'login') renderLogin();
+      }, 420);
+    }
+
+    /* =======================================================================
+       9. OWNER DASHBOARD (GPAY 3-COLUMN PEOPLE GRID + PENDING APPROVALS)
+       ======================================================================= */
+    function renderHome() {
+      const main = document.getElementById('main-area');
+      if (!main) return;
+      const prevWinY = window.scrollY;
+      const todayNow = getTodayMidnight();
+      const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+      const presentToday = db.workers.filter(w => {
+        const st = w.attendance && w.attendance[todayStr];
+        return st && st !== 'X';
+      }).length;
+      const totalPending = getTotalPendingCount();
+      const totalPayable = db.workers.reduce((sum, w) => sum + calcStats(w, 'ALL', false).bachat, 0);
+
+      main.innerHTML = `
+        <div class="bento-strip">
+          <div class="bento-card">
+            <div class="bento-ico" style="background:var(--gold-soft);color:var(--gold);">${ico('users', 20)}</div>
+            <div>
+              <div class="bento-val">${db.workers.length}</div>
+              <div class="bento-lbl">${t('workers')}</div>
+            </div>
+          </div>
+          <div class="bento-card">
+            <div class="bento-ico" style="background:var(--green-bg);color:var(--green);">${ico('check', 20)}</div>
+            <div>
+              <div class="bento-val">${presentToday}</div>
+              <div class="bento-lbl">${t('todayPresent')}</div>
+            </div>
+          </div>
+          <div class="bento-card">
+            <div class="bento-ico" style="background:${totalPayable >= 0 ? 'var(--green-bg)' : 'var(--red-bg)'};color:${totalPayable >= 0 ? 'var(--green)' : 'var(--red)'};">${ico('wallet', 20)}</div>
+            <div>
+              <div class="bento-val" style="color:${totalPayable >= 0 ? 'var(--green)' : 'var(--red)'};">₹${fmt(totalPayable)}</div>
+              <div class="bento-lbl">${t('totalPayable')}</div>
+            </div>
+          </div>
+          <div class="bento-card clickable ${totalPending > 0 ? 'has-pending' : ''}" onclick="VC.openApprovalsModal()">
+            ${totalPending > 0 ? `<span class="pending-count-pill">${totalPending}</span>` : ''}
+            <div class="bento-ico" style="background:${totalPending > 0 ? '#f59e0b' : 'var(--bg-subtle)'};color:${totalPending > 0 ? '#ffffff' : 'var(--text-sub)'};">
+              ${ico('bell', 20)}
+            </div>
+            <div>
+              <div class="bento-val" style="color:${totalPending > 0 ? 'var(--amber)' : 'var(--text-main)'};">${totalPending}</div>
+              <div class="bento-lbl">${t('approvals')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="people-grid">
+          ${db.workers.map(w => {
+            const th = THEMES[w.color] || THEMES.gold;
+            const bal = calcStats(w, 'ALL', false).bachat;
+            const todaySt = w.attendance && w.attendance[todayStr];
+            const tMeta = todaySt && HAJIRI_META[todaySt] ? HAJIRI_META[todaySt] : null;
+            const pCount = getWorkerPendingCount(w);
+            return `
+              <div class="person-card" onclick="VC.openWorker('${esc(w.id)}')">
+                <div class="person-avatar" style="background:${th.bg};color:${th.ink};">
+                  ${ico(w.logo, 34, 2.2)}
+                  ${pCount > 0 ? `<span class="pending-dot-badge">${ico('bell', 11, 2.5)}${pCount}</span>` : ''}
+                  <span class="today-badge ${tMeta ? tMeta.cls : 'st-none'}">${tMeta ? tMeta.label : '—'}</span>
+                </div>
+                <div class="person-name">${esc(w.name)}</div>
+                <div class="person-bal ${bal < 0 ? 'neg' : ''}">₹${fmt(bal)}</div>
+              </div>
+            `;
+          }).join('')}
+
+          <div class="person-card add-tile" onclick="VC.openWorkerModal(null)">
+            <div class="person-avatar" style="background:var(--gold);color:#fff;border-color:transparent;">
+              ${ico('plus', 32, 2.5)}
+            </div>
+            <div class="person-name" style="color:var(--gold);">${t('addNew')}</div>
+          </div>
+        </div>
+      `;
+
+      if (prevWinY > 0) window.scrollTo(0, prevWinY);
+    }
+
+    /* =======================================================================
+       10. 3D SWIPEABLE 3-PAGE WORKER CARD (WITH SCROLL PRESERVATION)
+       ======================================================================= */
+    function renderBottomNav() {
+      const nav = document.getElementById('bottom-nav-root');
+      if (!nav) return;
+      nav.innerHTML = `
+        <nav class="bottom-nav">
+          <button class="nav-pill ${ui.page === 1 ? 'active' : ''}" onclick="VC.switchPage(1)">
+            ${ico('card', 22)} <span>${t('tabCard')}</span>
+          </button>
+          <button class="nav-pill ${ui.page === 2 ? 'active' : ''}" onclick="VC.switchPage(2)">
+            ${ico('calendar', 22)} <span>${t('tabAtt')}</span>
+          </button>
+          <button class="nav-pill ${ui.page === 3 ? 'active' : ''}" onclick="VC.switchPage(3)">
+            ${ico('rupee', 22)} <span>${t('tabHisab')}</span>
+          </button>
+        </nav>
+      `;
+    }
+
+    function renderCard(scrollToCurrentMonth, scrollAdjustDeltaHeight) {
+      const main = document.getElementById('main-area');
+      if (!main) return;
+      const w = getWorker(ui.workerId);
+      if (!w) { VC.goHome(); return; }
+      const th = THEMES[w.color] || THEMES.gold;
+      const isOwner = ui.role === 'owner';
+
+      // Preserve inner attendance scroll & window scroll before DOM replacement
+      const prevWinY = window.scrollY;
+      const prevAttEl = document.getElementById('att-scroll');
+      const prevScrollTop = prevAttEl ? prevAttEl.scrollTop : 0;
+      const prevScrollHeight = prevAttEl ? prevAttEl.scrollHeight : 0;
+
+      let body = '';
+      if (ui.page === 1) body = buildPage1(w, th, isOwner);
+      else if (ui.page === 2) body = buildPage2(w, th, isOwner);
+      else body = buildPage3(w, th, isOwner);
+
+      main.innerHTML = `
+        <div class="stage-3d" id="swipe-stage">
+          <div class="card-3d ${ui.flipClass}" style="border-color:${th.border};">
+            ${body}
+          </div>
+        </div>
+      `;
+
+      attachSwipe();
+
+      if (ui.page === 2) {
+        const nextAttEl = document.getElementById('att-scroll');
+        if (scrollToCurrentMonth) {
+          requestAnimationFrame(() => {
+            const curEl = document.getElementById('month-current');
+            if (curEl) curEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+          });
+        } else if (nextAttEl && prevAttEl) {
+          if (scrollAdjustDeltaHeight) {
+            const addedH = Math.max(0, nextAttEl.scrollHeight - prevScrollHeight);
+            nextAttEl.scrollTop = prevScrollTop + addedH;
+          } else {
+            nextAttEl.scrollTop = prevScrollTop;
+          }
+        }
+      }
+      if (prevWinY > 0 && !scrollToCurrentMonth) {
+        window.scrollTo(0, prevWinY);
+      }
+    }
+
+    function attachSwipe() {
+      const el = document.getElementById('swipe-stage');
+      if (!el) return;
+      let sx = 0, sy = 0;
+      el.addEventListener('touchstart', e => {
+        if (!e.touches[0]) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      el.addEventListener('touchend', e => {
+        if (!e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && ui.page < 3) VC.switchPage(ui.page + 1);
+          else if (dx > 0 && ui.page > 1) VC.switchPage(ui.page - 1);
+        }
+      }, { passive: true });
+    }
+
+    /* ---------------- PAGE 1: CARD COVER & AADHAAR UPLOAD ---------------- */
+    function buildAadhaarSlot(w, side, label) {
+      const item = w.aadhaar && w.aadhaar[side];
+      const uploading = !!ui.aadhaarUploading[w.id + '_' + side];
+      const inputId = `aad-in-${w.id}-${side}`;
+
+      let thumbInner = '';
+      if (uploading) {
+        thumbInner = `<div class="aadhaar-spinner"></div><span style="font-size:10px;font-weight:800;">${t('aadhaarUploading')}</span>`;
+      } else if (item && item.url) {
+        thumbInner = `<img class="aadhaar-thumb" src="${esc(item.url)}" alt="${esc(label)}" onclick="VC.openLightbox('${esc(item.url)}','${esc(label)}')" />`;
+      } else {
+        thumbInner = `
+          <div onclick="document.getElementById('${esc(inputId)}').click()" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;justify-content:center;">
+            ${ico('camera', 22)}
+            <span style="font-size:10px;font-weight:800;">${t('aadhaarPick')}</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="aadhaar-slot ${item && item.url ? 'has-img' : ''}">
+          <div class="aadhaar-slot-lbl">${esc(label)}</div>
+          <div class="aadhaar-thumb-wrap">${thumbInner}</div>
+          <input type="file" id="${esc(inputId)}" accept="image/*" style="display:none;" onchange="VC.onAadhaarFile('${esc(w.id)}','${side}',this)" />
+          <div class="aadhaar-slot-actions">
+            <button type="button" class="aadhaar-mini-btn" ${uploading ? 'disabled' : ''} onclick="document.getElementById('${esc(inputId)}').click()">
+              ${ico('upload', 12)} <span>${item && item.url ? t('aadhaarChange') : t('aadhaarUpload')}</span>
+            </button>
+            ${item && item.url ? `
+              <button type="button" class="aadhaar-mini-btn del" ${uploading ? 'disabled' : ''} onclick="VC.clearAadhaarSide('${esc(w.id)}','${side}')" aria-label="Clear">
+                ${ico('trash', 12)}
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPage1(w, th, isOwner) {
+      const st = calcStats(w, 'ALL', !isOwner);
+      const cardNo = db.workers.findIndex(x => x.id === w.id) + 1;
+      const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
+      const phoneClean = String(db.ownerPhone || '9224263821').replace(/\D/g, '');
+      const histCount = (w.aadhaar && Array.isArray(w.aadhaar.history)) ? w.aadhaar.history.length : 0;
+
+      return `
+        <div class="id-banner" style="background:${th.bg};color:${th.ink};">
+          <div class="id-watermark">${getVishLogoSVG(150)}</div>
+          <div class="id-brand-row" style="padding:6px 14px;">
+            ${getVishLogoSVG(42)} <span style="font-size:14px;">${esc(compLabel)}</span>
+          </div>
+          <div class="id-big-logo">${ico(w.logo, 46, 2.2)}</div>
+          <div class="id-name">${esc(w.name)}</div>
+          <div class="id-chips">
+            <span class="id-chip">#${cardNo}</span>
+            <span class="id-chip">${ico('tag', 14)} ${t('rate')}: ₹${fmt(w.rate)}</span>
+            <span class="id-chip">${ico('bus', 14)} ₹${fmt(w.defaultBhada || 0)}</span>
+          </div>
+        </div>
+
+        <div class="id-body">
+          <div class="gpay-balance-card ${st.bachat >= 0 ? 'pos' : 'neg'}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${ico('wallet', 26)}
+              <span style="font-size:15px;font-weight:900;">${t('bachat')}</span>
+            </div>
+            <span style="font-size:24px;font-weight:900;">₹${fmt(st.bachat)}</span>
+          </div>
+
+          <a class="call-owner-btn" href="tel:+91${esc(phoneClean)}">
+            <span style="display:flex;align-items:center;gap:8px;">
+              ${ico('phone', 20)} <span>${t('callOwner')}</span>
+            </span>
+            <span>${esc(formatPhoneDisplay(phoneClean))}</span>
+          </a>
+
+          ${isOwner ? `
+            <div class="pin-share-box">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:900;">
+                <span style="color:var(--gold);display:flex;">${ico('key', 20)}</span>
+                <span>${t('pinLabel')}: ${esc(w.pin)}</span>
+              </div>
+              <button class="mini-edit-btn" onclick="VC.copyPin('${esc(w.pin)}')" aria-label="Copy PIN">
+                ${ico('copy', 16)}
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="id-actions">
+            <button class="big-jump-btn" onclick="VC.switchPage(2)">
+              <span style="color:var(--gold);">${ico('calendar', 28)}</span>
+              <span>${t('tabAtt')}</span>
+            </button>
+            <button class="big-jump-btn" onclick="VC.switchPage(3)">
+              <span style="color:var(--green);">${ico('rupee', 28)}</span>
+              <span>${t('tabHisab')}</span>
+            </button>
+          </div>
+
+          <div class="aadhaar-box">
+            <div class="aadhaar-head">
+              <div class="aadhaar-title">${ico('image', 16)} <span>${t('aadhaarTitle')}</span></div>
+              ${isOwner ? `
+                <button type="button" class="aadhaar-hist-btn" onclick="VC.openAadhaarHistory('${esc(w.id)}')">
+                  ${ico('history', 13)} <span>${t('aadhaarHistory')} (${histCount})</span>
+                </button>
+              ` : ''}
+            </div>
+            <div class="aadhaar-grid">
+              ${buildAadhaarSlot(w, 'front', t('aadhaarFront'))}
+              ${buildAadhaarSlot(w, 'back', t('aadhaarBack'))}
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="VC.exportSlipPhoto('${esc(w.id)}')">
+            ${ico('camera', 20)} <span>${t('exportSlip')}</span>
+          </button>
+
+          ${isOwner ? `
+            <div style="display:flex;gap:10px;">
+              <button class="btn-soft" style="flex:1;" onclick="VC.openWorkerModal('${esc(w.id)}')">
+                ${ico('edit', 18)} <span>${t('edit')}</span>
+              </button>
+              <button class="btn-soft" style="color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(w.id)}')" aria-label="Delete">
+                ${ico('trash', 18)}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* ---------------- PAGE 2: UNIFIED CONTINUOUS MULTI-MONTH SHEET ---------------- */
+    function buildPage2(w, th, isOwner) {
+      const todayNow = getTodayMidnight();
+      const months = getMonthList(ui.monthsLoaded);
+      const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+      const wdArr = db.lang === 'en' ? DAYS_EN : DAYS_HI;
+      // Worker sees stealth-merged attendance; Owner sees official confirmed attendance + inline pending approval bars
+      const attMap = getEffectiveAttendanceMap(w, !isOwner);
+
+      const blocks = months.map(m => {
+        const daysInM = new Date(m.y, m.m0 + 1, 0).getDate();
+        const mStats = calcStats(w, m.ym, !isOwner);
+        let rows = '';
+
+        for (let d = 1; d <= daysInM; d++) {
+          const ymd = toYMD(m.y, m.m0, d);
+          const locked = isFutureDate(m.y, m.m0, d);
+          const todayFlag = isTodayDate(m.y, m.m0, d);
+          const wd = wdArr[new Date(m.y, m.m0, d).getDay()];
+          const curSt = attMap[ymd] || '';
+          const bhada = toSafeNum(w.dailyBhada && w.dailyBhada[ymd]);
+          const pendingEntry = isOwner && w.pendingAttendance ? w.pendingAttendance[ymd] : null;
+          const pendingVal = extractPendingVal(pendingEntry);
+
+          if (locked) {
+            rows += `
+              <div class="day-row-wrap locked" onclick="VC.toastLock()">
+                <div class="day-row">
+                  <div class="day-date-col">
+                    <span class="day-num">${d}</span>
+                    <span class="day-wd">${wd}</span>
+                  </div>
+                  <div class="day-btns" style="color:var(--text-muted);gap:6px;font-size:12px;font-weight:800;">
+                    ${ico('lock', 16)} <span>${t('futureLock')}</span>
+                  </div>
+                  <div style="min-width:48px;"></div>
+                </div>
+              </div>
+            `;
+          } else {
+            const buttonsHtml = ['H', 'P', 'P15', 'PP', 'X'].map(k => {
+              const meta = HAJIRI_META[k];
+              const isAct = curSt === k;
+              return `<button class="h-btn ${isAct ? meta.actCls : ''}" onclick="VC.toggleDay('${esc(w.id)}','${ymd}',${m.y},${m.m0},${d},'${k}')">${meta.label}</button>`;
+            }).join('');
+
+            const bhadaClick = isOwner ? `onclick="VC.openDayBhadaModal('${esc(w.id)}','${ymd}',${m.y},${m.m0},${d},${bhada})"` : '';
+
+            let pendingBar = '';
+            if (pendingVal !== null) {
+              const pLbl = pendingVal === '' ? '—' : (HAJIRI_META[pendingVal] ? HAJIRI_META[pendingVal].label : pendingVal);
+              pendingBar = `
+                <div class="pending-inline-bar">
+                  <span>${ico('bell', 13)} ${t('workerSent')}: <strong>${esc(pLbl)}</strong></span>
+                  <span style="display:flex;gap:6px;">
+                    <button class="pend-act-btn approve" onclick="VC.approvePending('${esc(w.id)}','${ymd}')" aria-label="Approve">${ico('check', 15, 2.8)}</button>
+                    <button class="pend-act-btn reject" onclick="VC.rejectPending('${esc(w.id)}','${ymd}')" aria-label="Reject">${ico('close', 15, 2.8)}</button>
+                  </span>
+                </div>
+              `;
+            }
+
+            rows += `
+              <div class="day-row-wrap ${todayFlag ? 'is-today' : ''}">
+                <div class="day-row">
+                  <div class="day-date-col">
+                    <span class="day-num">${d}</span>
+                    <span class="day-wd">${wd}</span>
+                  </div>
+                  <div class="day-btns">${buttonsHtml}</div>
+                  <button class="bhada-chip ${bhada > 0 ? 'has-val' : ''}" ${bhadaClick} ${isOwner ? '' : 'disabled'}>
+                    ${ico('bus', 11)} <span>₹${fmt(bhada)}</span>
+                  </button>
+                </div>
+                ${pendingBar}
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="month-block" ${m.ym === curYM ? 'id="month-current"' : ''}>
+            <div class="month-sticky-head" style="background:${th.bg};color:${th.ink};">
+              <div class="month-title">${ico('calendar', 17)} ${formatMonthTitle(m.y, m.m0)}</div>
+              <div class="month-badges">
+                <span class="mini-pill">${fmt(mStats.hajiri)}</span>
+                <span class="mini-pill">₹${fmt(mStats.pagar)}</span>
+              </div>
+            </div>
+            <div class="day-list">${rows}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="att-scroll-wrap" id="att-scroll">
+          <div class="load-older-bar">
+            <button class="btn-soft" onclick="VC.loadMoreMonths()">
+              ${ico('up', 18)} <span>${t('earlier')}</span>
+            </button>
+          </div>
+          ${blocks}
+        </div>
+      `;
+    }
+
+    /* ---------------- PAGE 3: HISAB / TOTALS, PAYMENT MODES & EXPORT ---------------- */
+    function getModeLabel(mode) {
+      if (mode === 'upi') return t('upi');
+      if (mode === 'bank') return t('bank');
+      return t('cash');
+    }
+
+    function getModeIcon(mode) {
+      if (mode === 'upi') return ico('upi', 12);
+      if (mode === 'bank') return ico('bank', 12);
+      return ico('cash', 12);
+    }
+
+    function buildPage3(w, th, isOwner) {
+      const todayNow = getTodayMidnight();
+      const isAll = ui.hisabScope === 'all';
+      const scope = isAll ? 'ALL' : ui.hisabYM;
+      const st = calcStats(w, scope, !isOwner);
+      const canEdit = isOwner && !isAll;
+
+      const parts = ui.hisabYM.split('-').map(Number);
+      const hy = parts[0], hm = parts[1];
+      const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+      const atCurrent = ui.hisabYM >= curYM;
+
+      return `
+        <div class="hisab-wrap">
+          <div class="scope-bar">
+            <button class="scope-btn ${!isAll ? 'active' : ''}" onclick="VC.setHisabScope('month')">
+              ${ico('calendar', 16)} <span>${t('month')}</span>
+            </button>
+            <button class="scope-btn ${isAll ? 'active' : ''}" onclick="VC.setHisabScope('all')">
+              ${ico('globe', 16)} <span>${t('allMonths')}</span>
+            </button>
+          </div>
+
+          ${!isAll ? `
+            <div class="month-nav-row">
+              <button class="icon-btn" style="min-width:40px;min-height:40px;" onclick="VC.stepHisabMonth(-1)">${ico('back', 18)}</button>
+              <strong style="font-size:15px;">${formatMonthTitle(hy, hm - 1)}</strong>
+              <button class="icon-btn" style="min-width:40px;min-height:40px;opacity:${atCurrent ? 0.35 : 1};" ${atCurrent ? 'disabled' : ''} onclick="VC.stepHisabMonth(1)">${ico('next', 18)}</button>
+            </div>
+          ` : ''}
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:var(--gold-soft);color:var(--gold);">${ico('calendar', 20)}</div>
+              <span class="hisab-lbl">${t('hajiri')}</span>
+            </div>
+            <div class="hisab-right">${fmt(st.hajiri)}</div>
+          </div>
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:rgba(139,92,246,0.16);color:#8b5cf6;">${ico('tag', 20)}</div>
+              <span class="hisab-lbl">${t('rate')}</span>
+            </div>
+            <div class="hisab-right">₹${fmt(st.rate)}</div>
+          </div>
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:var(--green-bg);color:var(--green);">${ico('rupee', 20)}</div>
+              <span class="hisab-lbl">${t('pagar')}</span>
+            </div>
+            <div class="hisab-right">₹${fmt(st.pagar)}</div>
+          </div>
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:rgba(14,165,233,0.16);color:#0ea5e9;">${ico('train', 20)}</div>
+              <span class="hisab-lbl">${t('pass')}</span>
+            </div>
+            <div class="hisab-right">
+              <span>₹${fmt(st.trainPass)}</span>
+              ${canEdit ? `<button class="mini-edit-btn" onclick="VC.openNumModal('${esc(w.id)}','trainPass','${esc(t('pass'))}',${st.trainPass})">${ico('edit', 15)}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:var(--amber-bg);color:var(--amber);">${ico('bus', 20)}</div>
+              <div>
+                <span class="hisab-lbl">${t('bhada')}</span>
+                <span class="hisab-sub">₹${fmt(st.dailyBhada)} + ₹${fmt(st.lumpBhada)}</span>
+              </div>
+            </div>
+            <div class="hisab-right">
+              <span>₹${fmt(st.totalBhada)}</span>
+              ${canEdit ? `<button class="mini-edit-btn" onclick="VC.openNumModal('${esc(w.id)}','lumpBhada','${esc(t('extraBhada'))}',${st.lumpBhada})">${ico('plus', 16)}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="hisab-row">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:rgba(249,115,22,0.16);color:#f97316;">${ico('bag', 20)}</div>
+              <span class="hisab-lbl">${t('extra')}</span>
+            </div>
+            <div class="hisab-right">
+              <span>₹${fmt(st.extraAmt)}</span>
+              ${canEdit ? `<button class="mini-edit-btn" onclick="VC.openNumModal('${esc(w.id)}','extraAmt','${esc(t('extra'))}',${st.extraAmt})">${ico('edit', 15)}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="hisab-row" style="background:var(--gold-soft);border-color:var(--gold);">
+            <div class="hisab-left">
+              <div class="hisab-ico" style="background:var(--gold);color:#fff;">${ico('plus', 20)}</div>
+              <span class="hisab-lbl">${t('total')}</span>
+            </div>
+            <div class="hisab-right" style="color:var(--gold);">₹${fmt(st.total)}</div>
+          </div>
+
+          <div class="adv-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:8px;color:var(--red);font-weight:900;">
+                ${ico('wallet', 20)} <span>${t('liya')}: ₹${fmt(st.liya)}</span>
+              </div>
+              ${isOwner ? `
+                <button class="btn-soft" style="min-height:38px;padding:0 12px;color:var(--red);border-color:var(--red-border);font-size:12px;" onclick="VC.openAdvanceModal('${esc(w.id)}')">
+                  ${t('addLiya')}
+                </button>
+              ` : ''}
+            </div>
+            ${st.advances.map(a => `
+              <div class="adv-item">
+                <span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span>${esc(formatShortDate(a.date))}</span>
+                  <span class="mode-badge">${getModeIcon(a.mode)} ${esc(getModeLabel(a.mode))}</span>
+                  ${a.note ? `<span style="opacity:0.8;">• ${esc(a.note)}</span>` : ''}
+                </span>
+                <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span>₹${fmt(a.amount)}</span>
+                  ${isOwner ? `<button style="border:none;background:none;color:var(--red);cursor:pointer;padding:4px;" onclick="VC.delAdvance('${esc(w.id)}','${esc(a.id)}')">${ico('trash', 15)}</button>` : ''}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="gpay-balance-card ${st.bachat >= 0 ? 'pos' : 'neg'}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${ico('wallet', 26)}
+              <span style="font-size:16px;font-weight:900;">${t('bachat')}</span>
+            </div>
+            <span style="font-size:26px;font-weight:900;">₹${fmt(st.bachat)}</span>
+          </div>
+
+          <button class="btn-primary" onclick="VC.exportSlipPhoto('${esc(w.id)}')">
+            ${ico('camera', 20)} <span>${t('exportSlip')}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    /* =======================================================================
+       11. HIGH-RES 2-COLUMN PHOTO SLIP EXPORTER (PURE HTML5 CANVAS PNG)
+       ======================================================================= */
+    function generateSlipCanvas(w) {
+      const isOwner = ui.role === 'owner';
+      const isAll = ui.hisabScope === 'all';
+      const scope = isAll ? 'ALL' : ui.hisabYM;
+      const st = calcStats(w, scope, !isOwner);
+      const attMap = getEffectiveAttendanceMap(w, !isOwner);
+
+      const dateKeys = Object.keys(attMap)
+        .filter(ymd => (scope === 'ALL' || ymd.startsWith(scope)) && attMap[ymd])
+        .sort();
+
+      const leftRows = [];
+      let lastYM = '';
+      dateKeys.forEach(ymd => {
+        const ym = ymd.slice(0, 7);
+        if (isAll && ym !== lastYM) {
+          const p = ym.split('-').map(Number);
+          leftRows.push({ type: 'header', text: formatMonthTitle(p[0], p[1] - 1) });
+          lastYM = ym;
+        }
+        const dayNum = Number(ymd.split('-')[2]);
+        leftRows.push({ type: 'day', day: dayNum, val: attMap[ymd] });
+      });
+
+      const W = 820;
+      const HEADER_H = 175;
+      const LEFT_ROW_H = 34;
+      const leftContentH = Math.max(360, leftRows.length * LEFT_ROW_H + 50);
+
+      const RIGHT_SUMMARY_H = 8 * 48 + 30;
+      const advRowsCount = Math.max(1, st.advances.length);
+      const rightContentH = RIGHT_SUMMARY_H + 54 + advRowsCount * 36 + 40;
+
+      const BODY_H = Math.max(leftContentH, rightContentH);
+      const FOOTER_H = 126;
+      const H = HEADER_H + BODY_H + FOOTER_H;
+
+      const dpr = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#fcfaf5';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+
+      ctx.fillStyle = '#1a1d24';
+      ctx.fillRect(14, 14, W - 28, HEADER_H - 20);
+
+      // Official circular Vish Contractors logo on 2x Canvas
+      const cx = 68, cy = 74, r = 36;
+      const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      grad.addColorStop(0, '#E2D79E');
+      grad.addColorStop(0.5, '#C9BA7B');
+      grad.addColorStop(1, '#A89758');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(cx - r, cy - r);
+      ctx.scale((r * 2) / 100, (r * 2) / 100);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(19, 64); ctx.lineTo(32, 77); ctx.quadraticCurveTo(37.5, 82, 43, 77);
+      ctx.lineTo(48, 72); ctx.lineTo(31, 55); ctx.lineTo(19, 60); ctx.closePath();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(34, 55); ctx.lineTo(73, 19); ctx.lineTo(82, 28);
+      ctx.lineTo(78, 32); ctx.lineTo(75, 30); ctx.lineTo(72, 35); ctx.lineTo(69, 33);
+      ctx.lineTo(66, 38); ctx.lineTo(63, 36); ctx.lineTo(60, 41); ctx.lineTo(57, 39);
+      ctx.lineTo(54, 44); ctx.lineTo(51, 42); ctx.lineTo(48, 47); ctx.lineTo(45, 45);
+      ctx.lineTo(42, 50); ctx.lineTo(39, 48);
+      ctx.stroke();
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(40, 43); ctx.lineTo(68, 74);
+      ctx.quadraticCurveTo(74, 79, 79.5, 74.5);
+      ctx.quadraticCurveTo(84, 69.5, 79, 63);
+      ctx.lineTo(49, 34); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(24, 37); ctx.lineTo(34, 27);
+      ctx.quadraticCurveTo(43, 19, 54, 22.5);
+      ctx.quadraticCurveTo(47, 27, 48, 34);
+      ctx.lineTo(39, 43); ctx.lineTo(34, 38); ctx.lineTo(30, 42); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#e6c76b';
+      ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(db.companyName || 'Vish Contractors', 118, 68, 320);
+
+      ctx.fillStyle = '#d1cbbd';
+      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(formatPhoneDisplay(db.ownerPhone), 118, 96);
+
+      const tradeObj = TRADE_NAMES[w.logo] || { hi: '', en: '' };
+      const tradeText = db.lang === 'en' ? tradeObj.en : tradeObj.hi;
+      let periodLabel = t('allMonths');
+      if (!isAll) {
+        const pp = ui.hisabYM.split('-').map(Number);
+        periodLabel = formatMonthTitle(pp[0], pp[1] - 1);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(w.name, W - 34, 68, 300);
+
+      ctx.fillStyle = '#e6c76b';
+      ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`${tradeText} • ${periodLabel}`, W - 34, 98, 300);
+
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(14, HEADER_H - 10, W - 28, 4);
+
+      ctx.textAlign = 'left';
+
+      const splitX = Math.round(W * 0.38);
+      ctx.strokeStyle = '#c8bfa8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(splitX, HEADER_H + 8);
+      ctx.lineTo(splitX, HEADER_H + BODY_H - 12);
+      ctx.stroke();
+
+      // LEFT COLUMN: EXACT DAYS & HAJIRI
+      let ly = HEADER_H + 36;
+      ctx.fillStyle = '#6b5314';
+      ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(db.lang === 'en' ? 'DATE — HAJIRI' : 'तारीख — हाज़िरी', 34, ly);
+      ly += 14;
+      ctx.strokeStyle = '#e5dfd2';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(30, ly);
+      ctx.lineTo(splitX - 20, ly);
+      ctx.stroke();
+      ly += 28;
+
+      if (leftRows.length === 0) {
+        ctx.fillStyle = '#9a9284';
+        ctx.font = '600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('—', 40, ly);
+      } else {
+        leftRows.forEach(row => {
+          if (row.type === 'header') {
+            ctx.fillStyle = '#8f6e1c';
+            ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText(row.text, 34, ly);
+            ly += LEFT_ROW_H;
+          } else {
+            const meta = HAJIRI_META[row.val] || { label: row.val, canvasColor: '#1a1814' };
+            ctx.fillStyle = '#2d2a24';
+            ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText(`${row.day} -`, 38, ly);
+
+            ctx.fillStyle = meta.canvasColor;
+            ctx.font = '900 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText(meta.label, 118, ly);
+
+            ly += LEFT_ROW_H;
+          }
+        });
+      }
+
+      // RIGHT COLUMN (TOP): NOTEBOOK SUMMARY
+      let ry = HEADER_H + 44;
+      const rxL = splitX + 28;
+      const rxR = W - 36;
+
+      const summaryLines = [
+        { lbl: db.lang === 'en' ? 'Hajiri' : 'हाज़री', val: fmt(st.hajiri), color: '#1a1814' },
+        { lbl: db.lang === 'en' ? 'Rate' : 'रेट', val: '₹' + fmt(st.rate), color: '#1a1814' },
+        { lbl: db.lang === 'en' ? 'Wages' : 'पगार', val: '₹' + fmt(st.pagar), color: '#157347' },
+        { lbl: db.lang === 'en' ? 'Pass' : 'पास', val: '₹' + fmt(st.trainPass), color: '#1a1814' },
+        { lbl: db.lang === 'en' ? 'Bhada' : 'भाड़ा', val: '₹' + fmt(st.totalBhada), color: '#1a1814' },
+        { lbl: db.lang === 'en' ? 'Extra' : 'अलग से', val: '₹' + fmt(st.extraAmt), color: '#1a1814' },
+        { lbl: db.lang === 'en' ? 'Total' : 'टोटल', val: '₹' + fmt(st.total), color: '#8f6e1c', bold: true },
+        { lbl: db.lang === 'en' ? 'Given' : 'लिया', val: '₹' + fmt(st.liya), color: '#c62828', bold: true }
+      ];
+
+      summaryLines.forEach(line => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = line.bold ? line.color : '#3a352c';
+        ctx.font = (line.bold ? '900 ' : 'bold ') + '22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(line.lbl, rxL, ry);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = line.color;
+        ctx.font = '900 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(line.val, rxR, ry);
+
+        ctx.strokeStyle = '#ece6d9';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rxL, ry + 13);
+        ctx.lineTo(rxR, ry + 13);
+        ctx.stroke();
+
+        ry += 48;
+      });
+
+      // RIGHT COLUMN (BOTTOM): MONEY GIVEN BREAKDOWN
+      ry += 16;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#c62828';
+      ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(db.lang === 'en' ? 'MONEY GIVEN (DATE & MODE)' : 'लिया विवरण (तारीख व माध्यम)', rxL, ry);
+      ry += 12;
+      ctx.strokeStyle = '#f3a1a1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rxL, ry);
+      ctx.lineTo(rxR, ry);
+      ctx.stroke();
+      ry += 28;
+
+      if (st.advances.length === 0) {
+        ctx.fillStyle = '#9a9284';
+        ctx.font = '600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(db.lang === 'en' ? 'No advance given' : 'कोई एडवांस नहीं', rxL, ry);
+      } else {
+        st.advances.forEach(a => {
+          const mText = getModeLabel(a.mode);
+          const leftStr = `${formatShortDate(a.date)} • ${mText}${a.note ? ' (' + a.note + ')' : ''}`;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#2d2a24';
+          ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(leftStr, rxL, ry, (rxR - rxL) - 110);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#c62828';
+          ctx.font = '900 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText('₹' + fmt(a.amount), rxR, ry);
+          ry += 34;
+        });
+      }
+
+      // FULL-WIDTH BOTTOM HIGHLIGHT BANNER
+      const fy = HEADER_H + BODY_H + 10;
+      const isPos = st.bachat >= 0;
+      ctx.fillStyle = isPos ? '#157347' : '#c62828';
+      ctx.fillRect(24, fy, W - 48, 86);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(db.lang === 'en' ? 'Remaining to Give (बचत)' : 'बचत / बाकी देना है', 46, fy + 53);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('₹' + fmt(st.bachat), W - 46, fy + 56);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    /* =======================================================================
+       12. PUBLIC CONTROLLER (VC) — MODALS, APPROVALS, AADHAAR & EXPORT
+       ======================================================================= */
+    let modalColor = 'gold';
+    let modalLogo = 'furnishing';
+    let modalAdvMode = 'cash';
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (root) root.innerHTML = '';
+    }
+
+    const VC = {
+      toggleMenu: function () {
+        ui.menuOpen = !ui.menuOpen;
+        renderTopBar();
+      },
+
+      closeMenu: function () {
+        if (!ui.menuOpen) return;
+        ui.menuOpen = false;
+        renderTopBar();
+      },
+
+      manualSync: function () {
+        if (ui.hasPendingPush) {
+          pushToSheet(true);
+        } else {
+          syncFromSheet(true);
+        }
+      },
+
+      toggleLang: function () {
+        db.lang = db.lang === 'hi' ? 'en' : 'hi';
+        saveLocalOnly();
+        render(false);
+      },
+
+      toggleTheme: function () {
+        db.theme = db.theme === 'dark' ? 'light' : 'dark';
+        saveLocalOnly();
+        applyTheme();
+        renderTopBar();
+      },
+
+      pinKey: function (digit) {
+        if (ui.screen !== 'login' || ui.pinInput.length >= 4) return;
+        ui.pinInput += digit;
+        ui.pinError = false;
+        ui.pinShake = false;
+        renderLogin();
+        if (ui.pinInput.length === 4) {
+          setTimeout(verifyPin, 110);
+        }
+      },
+
+      pinBack: function () {
+        if (ui.screen !== 'login' || ui.pinInput.length === 0) return;
+        ui.pinInput = ui.pinInput.slice(0, -1);
+        ui.pinError = false;
+        renderLogin();
+      },
+
+      pinClear: function () {
+        if (ui.screen !== 'login') return;
+        ui.pinInput = '';
+        ui.pinError = false;
+        renderLogin();
+      },
+
+      logout: function () {
+        ui.screen = 'login';
+        ui.role = null;
+        ui.workerId = null;
+        ui.pinInput = '';
+        ui.pinError = false;
+        ui.page = 1;
+        ui.menuOpen = false;
+        closeModal();
+        render(false);
+      },
+
+      goHome: function () {
+        ui.screen = 'home';
+        ui.workerId = null;
+        ui.menuOpen = false;
+        render(false);
+      },
+
+      openWorker: function (id) {
+        if (!getWorker(id)) return;
+        const todayNow = getTodayMidnight();
+        ui.workerId = id;
+        ui.page = 1;
+        ui.monthsLoaded = 4;
+        ui.hisabScope = 'month';
+        ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        ui.screen = 'card';
+        ui.menuOpen = false;
+        render(false);
+      },
+
+      switchPage: function (target) {
+        if (target === ui.page || target < 1 || target > 3) return;
+        ui.flipClass = target > ui.page ? 'flip-left' : 'flip-right';
+        renderCard(false);
+        setTimeout(() => {
+          ui.page = target;
+          ui.flipClass = '';
+          render(target === 2);
+        }, 130);
+      },
+
+      copyPin: function (pin) { copyText(pin); },
+      toastLock: function () { toast(t('futureLock')); },
+
+      loadMoreMonths: function () {
+        ui.monthsLoaded += 4;
+        renderCard(false, true);
+      },
+
+      // STEALTH HAJIRI MARKING:
+      // Owner writes directly to confirmed `attendance`.
+      // Worker writes ONLY to `pendingAttendance` (never shown as pending to them, immediately reflected in their UI).
+      toggleDay: function (workerId, ymd, y, m0, d, status) {
+        if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
+        const w = getWorker(workerId);
+        if (!w) return;
+        if (!w.attendance) w.attendance = {};
+        if (!w.pendingAttendance) w.pendingAttendance = {};
+        if (!w.dailyBhada) w.dailyBhada = {};
+
+        if (ui.role === 'owner') {
+          if (w.attendance[ymd] === status) {
+            delete w.attendance[ymd];
+            delete w.dailyBhada[ymd];
+          } else {
+            w.attendance[ymd] = status;
+            if (status === 'X') {
+              w.dailyBhada[ymd] = 0;
+            } else if (!toSafeNum(w.dailyBhada[ymd])) {
+              w.dailyBhada[ymd] = toSafeNum(w.defaultBhada);
+            }
+          }
+          if (w.pendingAttendance[ymd]) delete w.pendingAttendance[ymd];
+          saveDB(true);
+          renderCard(false);
+        } else if (ui.role === 'worker' && String(ui.workerId) === String(workerId)) {
+          const eff = getEffectiveAttendanceMap(w, true);
+          if (eff[ymd] === status) {
+            if (w.attendance[ymd]) {
+              w.pendingAttendance[ymd] = { val: '', ts: Date.now() };
+            } else {
+              delete w.pendingAttendance[ymd];
+            }
+          } else if (w.attendance[ymd] === status) {
+            delete w.pendingAttendance[ymd];
+          } else {
+            w.pendingAttendance[ymd] = { val: status, ts: Date.now() };
+          }
+          saveDB(true);
+          renderCard(false);
+        }
+      },
+
+      approvePending: function (workerId, ymd, fromModal) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || !w.pendingAttendance || !(ymd in w.pendingAttendance)) return;
+        const val = extractPendingVal(w.pendingAttendance[ymd]);
+        if (val === null) return;
+        if (!w.attendance) w.attendance = {};
+        if (!w.dailyBhada) w.dailyBhada = {};
+
+        if (val === '') {
+          delete w.attendance[ymd];
+          delete w.dailyBhada[ymd];
+        } else {
+          w.attendance[ymd] = val;
+          if (val === 'X') {
+            w.dailyBhada[ymd] = 0;
+          } else if (!toSafeNum(w.dailyBhada[ymd])) {
+            w.dailyBhada[ymd] = toSafeNum(w.defaultBhada);
+          }
+        }
+        delete w.pendingAttendance[ymd];
+        saveDB(true);
+        toast(t('approvedToast'));
+        if (fromModal) {
+          render(false);
+          VC.openApprovalsModal();
+        } else {
+          renderTopBar();
+          renderCard(false);
+        }
+      },
+
+      rejectPending: function (workerId, ymd, fromModal) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || !w.pendingAttendance || !(ymd in w.pendingAttendance)) return;
+        delete w.pendingAttendance[ymd];
+        saveDB(true);
+        toast(t('rejectedToast'));
+        if (fromModal) {
+          render(false);
+          VC.openApprovalsModal();
+        } else {
+          renderTopBar();
+          renderCard(false);
+        }
+      },
+
+      approveAllPending: function () {
+        if (ui.role !== 'owner') return;
+        db.workers.forEach(w => {
+          if (!w.pendingAttendance) return;
+          Object.keys(w.pendingAttendance).forEach(ymd => {
+            const val = extractPendingVal(w.pendingAttendance[ymd]);
+            if (val === null) return;
+            if (!w.attendance) w.attendance = {};
+            if (!w.dailyBhada) w.dailyBhada = {};
+            if (val === '') {
+              delete w.attendance[ymd];
+              delete w.dailyBhada[ymd];
+            } else {
+              w.attendance[ymd] = val;
+              if (val === 'X') w.dailyBhada[ymd] = 0;
+              else if (!toSafeNum(w.dailyBhada[ymd])) w.dailyBhada[ymd] = toSafeNum(w.defaultBhada);
+            }
+          });
+          w.pendingAttendance = {};
+        });
+        saveDB(true);
+        closeModal();
+        render(false);
+        toast(t('approvedToast'));
+      },
+
+      openApprovalsModal: function () {
+        if (ui.role !== 'owner') return;
+        const groups = db.workers
+          .map(w => ({
+            w,
+            dates: Object.keys(w.pendingAttendance || {})
+              .filter(k => extractPendingVal(w.pendingAttendance[k]) !== null)
+              .sort()
+              .reverse()
+          }))
+          .filter(g => g.dates.length > 0);
+
+        const bodyHtml = groups.length === 0
+          ? `<div style="text-align:center;padding:28px 12px;color:var(--text-sub);font-weight:800;">${t('noPending')}</div>`
+          : `
+            <button class="btn-primary" style="margin-bottom:14px;background:#16a34a;" onclick="VC.approveAllPending()">
+              ${ico('check', 20)} <span>${t('approveAll')} (${getTotalPendingCount()})</span>
+            </button>
+            ${groups.map(g => `
+              <div class="appr-group">
+                <div style="font-size:15px;font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+                  ${ico(g.w.logo, 18)} <span>${esc(g.w.name)}</span>
+                </div>
+                ${g.dates.map(ymd => {
+                  const pVal = extractPendingVal(g.w.pendingAttendance[ymd]);
+                  const cVal = g.w.attendance && g.w.attendance[ymd];
+                  const pLbl = pVal === '' ? '—' : (HAJIRI_META[pVal] ? HAJIRI_META[pVal].label : pVal);
+                  const cLbl = cVal && HAJIRI_META[cVal] ? HAJIRI_META[cVal].label : '—';
+                  return `
+                    <div class="appr-row">
+                      <div>
+                        <div style="font-size:13px;font-weight:900;">${esc(formatShortDate(ymd))}</div>
+                        <div style="font-size:11px;font-weight:800;color:var(--text-sub);">${esc(cLbl)} → <strong style="color:var(--amber);">${esc(pLbl)}</strong></div>
+                      </div>
+                      <div style="display:flex;gap:8px;">
+                        <button class="pend-act-btn approve" style="min-width:40px;height:36px;" onclick="VC.approvePending('${esc(g.w.id)}','${ymd}',true)">${ico('check', 18, 2.8)}</button>
+                        <button class="pend-act-btn reject" style="min-width:40px;height:36px;" onclick="VC.rejectPending('${esc(g.w.id)}','${ymd}',true)">${ico('close', 18, 2.8)}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `).join('')}
+          `;
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--amber);">${getVishLogoSVG(26)} ${t('approvals')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              ${bodyHtml}
+            </div>
+          </div>
+        `;
+      },
+
+      /* ---------------- AADHAAR PERMANENT DRIVE UPLOAD & ARCHIVE ---------------- */
+      onAadhaarFile: function (workerId, side, inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const w = getWorker(workerId);
+        if (!w) return;
+
+        const key = workerId + '_' + side;
+        ui.aadhaarUploading[key] = true;
+        renderCard(false);
+
+        const reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            const dataUrl = ev.target.result;
+            const url = getSyncUrl();
+            const res = await fetch(url, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'uploadAadhaar',
+                workerName: w.name,
+                side: side,
+                mimeType: file.type || 'image/jpeg',
+                imageBase64: dataUrl
+              })
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const result = await res.json();
+            if (!result || result.status !== 'ok' || !result.url) {
+              throw new Error((result && result.message) || 'Upload error');
+            }
+            if (!w.aadhaar || typeof w.aadhaar !== 'object') {
+              w.aadhaar = { front: null, back: null, history: [] };
+            }
+            if (!Array.isArray(w.aadhaar.history)) w.aadhaar.history = [];
+            const entry = {
+              side: side,
+              url: result.url,
+              fileId: result.fileId || '',
+              fileName: result.fileName || '',
+              uploadedAt: result.uploadedAt || new Date().toISOString(),
+              by: ui.role === 'owner' ? 'Owner' : 'Worker'
+            };
+            w.aadhaar[side] = entry;
+            w.aadhaar.history.unshift(entry);
+            saveDB(true);
+            toast(t('aadhaarUploaded'));
+          } catch (err) {
+            toast(t('aadhaarFail'), true);
+          } finally {
+            delete ui.aadhaarUploading[key];
+            if (inputEl) inputEl.value = '';
+            renderCard(false);
+          }
+        };
+        reader.onerror = function () {
+          delete ui.aadhaarUploading[key];
+          toast(t('aadhaarFail'), true);
+          renderCard(false);
+        };
+        reader.readAsDataURL(file);
+      },
+
+      clearAadhaarSide: function (workerId, side) {
+        const w = getWorker(workerId);
+        if (!w || !w.aadhaar) return;
+        w.aadhaar[side] = null;
+        saveDB(true);
+        renderCard(false);
+        toast(t('aadhaarCleared'));
+      },
+
+      openLightbox: function (url, title) {
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('image', 20)} ${esc(title || t('aadhaarTitle'))}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <img src="${esc(url)}" class="lightbox-img" alt="${esc(title || '')}" />
+            </div>
+          </div>
+        `;
+      },
+
+      openAadhaarHistory: function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w) return;
+        const hist = (w.aadhaar && Array.isArray(w.aadhaar.history)) ? w.aadhaar.history : [];
+
+        const listHtml = hist.length === 0
+          ? `<div style="text-align:center;padding:28px 12px;color:var(--text-sub);font-weight:800;">${t('aadhaarNoHist')}</div>`
+          : hist.map(item => {
+              const sideLbl = item.side === 'back' ? t('aadhaarBack') : t('aadhaarFront');
+              return `
+                <div class="aadhaar-hist-item" onclick="VC.openLightbox('${esc(item.url)}','${esc(w.name + ' - ' + sideLbl)}')">
+                  <img class="aadhaar-hist-thumb" src="${esc(item.url)}" alt="${esc(sideLbl)}" />
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:13px;font-weight:900;color:var(--text-main);">${esc(sideLbl)} • ${esc(item.by || 'Worker')}</div>
+                    <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-top:2px;">${esc(formatDateTime(item.uploadedAt))}</div>
+                    ${item.fileName ? `<div style="font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${esc(item.fileName)}</div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('history', 20)} ${esc(w.name)} — ${t('aadhaarHistory')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              ${listHtml}
+            </div>
+          </div>
+        `;
+      },
+
+      /* ---------------- EXPORT PHOTO SLIP ---------------- */
+      exportSlipPhoto: function (workerId) {
+        const w = getWorker(workerId);
+        if (!w) return;
+        const dataUrl = generateSlipCanvas(w);
+        ui.lastSlipDataUrl = dataUrl;
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('camera', 20)} ${esc(w.name)}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <img src="${dataUrl}" class="slip-preview-img" alt="Attendance Slip" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <button class="btn-primary" onclick="VC.downloadSlip('${esc(w.id)}')">
+                  ${ico('download', 18)} <span>${t('downloadPhoto')}</span>
+                </button>
+                <button class="btn-soft" style="min-height:50px;border-color:var(--gold);color:var(--gold);" onclick="VC.shareSlip('${esc(w.id)}')">
+                  ${ico('share', 18)} <span>${t('sharePhoto')}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      downloadSlip: function (workerId) {
+        if (!ui.lastSlipDataUrl) return;
+        const w = getWorker(workerId);
+        const workerName = w ? w.name : 'Worker';
+        const a = document.createElement('a');
+        a.href = ui.lastSlipDataUrl;
+        a.download = `VishContractors_${workerName}_${ui.hisabScope === 'all' ? 'All' : ui.hisabYM}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast(t('saved'));
+      },
+
+      shareSlip: async function (workerId) {
+        if (!ui.lastSlipDataUrl) return;
+        const w = getWorker(workerId);
+        const workerName = w ? w.name : 'Worker';
+        try {
+          const res = await fetch(ui.lastSlipDataUrl);
+          const blob = await res.blob();
+          const file = new File([blob], `Hajiri_${workerName}.png`, { type: 'image/png' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `Vish Contractors - ${workerName}` });
+            return;
+          }
+        } catch (e) {}
+        VC.downloadSlip(workerId);
+      },
+
+      /* ---------------- DAY BHADA & HISAB MODALS ---------------- */
+      openDayBhadaModal: function (workerId, ymd, y, m0, d, curVal) {
+        if (ui.role !== 'owner') return;
+        if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('bus', 20)} ${d} ${formatMonthTitle(y, m0)} — ${t('bhada')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div class="input-wrap" style="margin-bottom:16px;">
+                ${ico('rupee', 20)}
+                <input type="number" id="day-bhada-val" inputmode="numeric" value="${toSafeNum(curVal)}" />
+              </div>
+              <button class="btn-primary" onclick="VC.saveDayBhada('${esc(workerId)}','${ymd}',${y},${m0},${d})">
+                ${ico('check', 20)} <span>${t('save')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      saveDayBhada: function (workerId, ymd, y, m0, d) {
+        if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
+        const w = getWorker(workerId);
+        if (!w) return;
+        if (!w.dailyBhada) w.dailyBhada = {};
+        const val = Math.max(0, toSafeNum(document.getElementById('day-bhada-val').value));
+        w.dailyBhada[ymd] = val;
+        saveDB(true);
+        closeModal();
+        renderCard(false);
+        toast(t('saved'));
+      },
+
+      setHisabScope: function (s) {
+        ui.hisabScope = s;
+        renderCard(false);
+      },
+
+      stepHisabMonth: function (delta) {
+        const todayNow = getTodayMidnight();
+        const parts = ui.hisabYM.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1 + delta, 1);
+        const nextYM = toYM(d.getFullYear(), d.getMonth());
+        const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        if (nextYM > curYM) return;
+        ui.hisabYM = nextYM;
+        renderCard(false);
+      },
+
+      openNumModal: function (workerId, field, title, curVal) {
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('rupee', 20)} ${esc(title)}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div class="input-wrap" style="margin-bottom:16px;">
+                ${ico('rupee', 20)}
+                <input type="number" id="num-edit-val" inputmode="numeric" value="${toSafeNum(curVal)}" />
+              </div>
+              <button class="btn-primary" onclick="VC.saveNumField('${esc(workerId)}','${esc(field)}')">
+                ${ico('check', 20)} <span>${t('save')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      saveNumField: function (workerId, field) {
+        const w = getWorker(workerId);
+        if (!w) return;
+        const m = ensureExtras(w, ui.hisabYM);
+        m[field] = Math.max(0, toSafeNum(document.getElementById('num-edit-val').value));
+        saveDB(true);
+        closeModal();
+        renderCard(false);
+        toast(t('saved'));
+      },
+
+      openAdvanceModal: function (workerId) {
+        modalAdvMode = 'cash';
+        const todayNow = getTodayMidnight();
+        const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--red);">${ico('wallet', 22)} ${t('addLiya')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div id="adv-err" class="inline-err"></div>
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('rupee', 20)}
+                <input type="number" id="adv-amt" inputmode="numeric" placeholder="500" />
+              </div>
+              <div class="input-wrap" style="margin-bottom:12px;">
+                ${ico('calendar', 20)}
+                <input type="date" id="adv-date" value="${todayStr}" max="${todayStr}" />
+              </div>
+              <div class="mode-picker">
+                <button type="button" class="mode-opt selected" onclick="VC.pickAdvMode('cash', this)">
+                  ${ico('cash', 20)} <span>${t('cash')}</span>
+                </button>
+                <button type="button" class="mode-opt" onclick="VC.pickAdvMode('upi', this)">
+                  ${ico('upi', 20)} <span>${t('upi')}</span>
+                </button>
+                <button type="button" class="mode-opt" onclick="VC.pickAdvMode('bank', this)">
+                  ${ico('bank', 20)} <span>${t('bank')}</span>
+                </button>
+              </div>
+              <div class="input-wrap" style="margin-bottom:16px;">
+                ${ico('edit', 18)}
+                <input type="text" id="adv-note" placeholder="${t('noteOpt')}" />
+              </div>
+              <button class="btn-primary" style="background:var(--red);" onclick="VC.saveAdvance('${esc(workerId)}')">
+                ${ico('check', 20)} <span>${t('save')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      pickAdvMode: function (mode, el) {
+        modalAdvMode = mode;
+        document.querySelectorAll('.mode-opt').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+      },
+
+      saveAdvance: function (workerId) {
+        const w = getWorker(workerId);
+        if (!w) return;
+        const todayNow = getTodayMidnight();
+        const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+        const amount = Math.max(0, toSafeNum(document.getElementById('adv-amt').value));
+        let date = document.getElementById('adv-date').value || todayStr;
+        if (date > todayStr) date = todayStr;
+        const note = (document.getElementById('adv-note').value || '').trim();
+        const errEl = document.getElementById('adv-err');
+        if (amount <= 0) {
+          if (errEl) {
+            errEl.textContent = t('badAmount');
+            errEl.classList.add('show');
+          }
+          return;
+        }
+        if (!Array.isArray(w.advances)) w.advances = [];
+        w.advances.push({ id: 'a_' + Date.now(), date: date, amount: amount, mode: modalAdvMode, note: note });
+        saveDB(true);
+        closeModal();
+        renderCard(false);
+        toast(t('saved'));
+      },
+
+      delAdvance: function (workerId, advId) {
+        const w = getWorker(workerId);
+        if (!w || !Array.isArray(w.advances)) return;
+        w.advances = w.advances.filter(a => a.id !== advId);
+        saveDB(true);
+        renderCard(false);
+        toast(t('saved'));
+      },
+
+      /* ---------------- OWNER SETTINGS & WORKER CRUD ---------------- */
+      openOwnerSettings: function () {
+        if (ui.role !== 'owner') return;
+        const syncText = ui.syncStatus === 'live'
+          ? t('syncLive')
+          : ui.syncStatus === 'syncing'
+            ? t('syncing')
+            : t('syncOffline');
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${getVishLogoSVG(26)} ${t('ownerSettings')}</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="sync-pill ${ui.syncStatus}">
+                    <span class="sync-dot"></span>
+                    <span>${syncText}</span>
+                  </span>
+                  <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+                </div>
+              </div>
+              <div id="owner-err" class="inline-err"></div>
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('card', 20)}
+                <input type="text" id="own-comp" value="${esc(db.companyName || 'Vish Contractors')}" placeholder="${t('companyName')}" />
+              </div>
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('phone', 20)}
+                <input type="tel" id="own-phone" maxlength="15" inputmode="numeric" value="${esc(db.ownerPhone || '9224263821')}" placeholder="${t('ownerPhone')}" />
+              </div>
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('key', 20)}
+                <input type="tel" id="own-pin" maxlength="4" inputmode="numeric" value="${esc(db.ownerPin)}" placeholder="${t('newPin')}" />
+              </div>
+              <div class="input-wrap" style="margin-bottom:14px;">
+                ${ico('cloud', 20)}
+                <input type="url" id="own-url" value="${esc(getSyncUrl())}" placeholder="${t('syncUrlLabel')}" style="font-size:12px;" />
+              </div>
+              <button class="btn-primary" style="margin-bottom:10px;" onclick="VC.saveOwnerSettings()">
+                ${ico('check', 20)} <span>${t('save')}</span>
+              </button>
+              <button class="btn-soft" style="width:100%;color:var(--green);border-color:var(--green-border);" onclick="VC.pushNowFromSettings()">
+                ${ico('upload', 18)} <span>${t('pushNow')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      saveOwnerSettings: function () {
+        const comp = (document.getElementById('own-comp').value || '').trim() || 'Vish Contractors';
+        const phone = (document.getElementById('own-phone').value || '').trim();
+        const pin = (document.getElementById('own-pin').value || '').trim();
+        const url = (document.getElementById('own-url').value || '').trim() || DEFAULT_SYNC_URL;
+        const errEl = document.getElementById('owner-err');
+
+        if (!/^\d{4}$/.test(pin)) {
+          errEl.textContent = t('badPin');
+          errEl.classList.add('show');
+          return;
+        }
+        if (isPinDuplicate(pin, 'OWNER')) {
+          errEl.textContent = t('dupPin');
+          errEl.classList.add('show');
+          return;
+        }
+        db.companyName = comp;
+        db.ownerPhone = phone;
+        db.ownerPin = pin;
+        db.syncUrl = url;
+        saveDB(true);
+        closeModal();
+        render(false);
+        toast(t('saved'));
+      },
+
+      pushNowFromSettings: function () {
+        const urlEl = document.getElementById('own-url');
+        if (urlEl && urlEl.value.trim()) {
+          db.syncUrl = urlEl.value.trim();
+          saveLocalOnly();
+        }
+        pushToSheet(true);
+      },
+
+      openWorkerModal: function (workerId) {
+        const w = workerId ? getWorker(workerId) : null;
+        modalColor = (w && THEMES[w.color]) ? w.color : 'gold';
+        modalLogo = (w && WORKER_LOGOS[w.logo]) ? w.logo : 'furnishing';
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title">${ico('user', 22)} ${w ? t('edit') : t('addNew')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+
+              <div id="wm-err" class="inline-err"></div>
+
+              <div class="input-wrap" style="margin-bottom:10px;">
+                ${ico('user', 20)}
+                <input type="text" id="wm-name" value="${w ? esc(w.name) : ''}" placeholder="${t('name')}" />
+              </div>
+
+              <div style="display:flex;gap:8px;margin-bottom:10px;">
+                <div class="input-wrap" style="flex:1;">
+                  ${ico('key', 20)}
+                  <input type="tel" id="wm-pin" maxlength="4" inputmode="numeric" value="${w ? esc(w.pin) : ''}" placeholder="${t('newPin')}" />
+                </div>
+                <button type="button" class="icon-btn" style="min-width:48px;min-height:48px;border-radius:16px;color:var(--gold);border-color:var(--gold);background:var(--gold-soft);" onclick="VC.genPin()" aria-label="Auto PIN">
+                  ${ico('sparkle', 22)}
+                </button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                <div class="input-wrap">
+                  ${ico('rupee', 18)}
+                  <input type="number" id="wm-rate" inputmode="numeric" value="${w ? toSafeNum(w.rate) : 600}" placeholder="${t('rate')}" />
+                </div>
+                <div class="input-wrap">
+                  ${ico('bus', 18)}
+                  <input type="number" id="wm-bhada" inputmode="numeric" value="${w ? toSafeNum(w.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
+                </div>
+              </div>
+
+              <div style="font-size:12px;font-weight:800;color:var(--text-sub);">${t('color')}</div>
+              <div class="pick-grid" style="margin-bottom:14px;">
+                ${Object.values(THEMES).map(th => `
+                  <div class="swatch ${modalColor === th.id ? 'selected' : ''}" style="background:${th.bg};" onclick="VC.pickColor('${th.id}', this)"></div>
+                `).join('')}
+              </div>
+
+              <div style="font-size:12px;font-weight:800;color:var(--text-sub);">${t('logo')}</div>
+              <div class="pick-grid" style="margin-bottom:18px;">
+                ${Object.keys(WORKER_LOGOS).map(k => `
+                  <div class="logo-tile ${modalLogo === k ? 'selected' : ''}" onclick="VC.pickLogo('${k}', this)">
+                    ${ico(k, 26)}
+                  </div>
+                `).join('')}
+              </div>
+
+              <button class="btn-primary" onclick="VC.saveWorker('${w ? esc(w.id) : ''}')">
+                ${ico('check', 22)} <span>${t('save')}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      genPin: function () {
+        const el = document.getElementById('wm-pin');
+        if (el) el.value = generateUnusedPin();
+      },
+
+      pickColor: function (c, el) {
+        modalColor = c;
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+      },
+
+      pickLogo: function (l, el) {
+        modalLogo = l;
+        document.querySelectorAll('.logo-tile').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+      },
+
+      saveWorker: function (workerId) {
+        const name = (document.getElementById('wm-name').value || '').trim();
+        const pin = (document.getElementById('wm-pin').value || '').trim();
+        const rate = Math.max(0, toSafeNum(document.getElementById('wm-rate').value));
+        const defaultBhada = Math.max(0, toSafeNum(document.getElementById('wm-bhada').value));
+        const errEl = document.getElementById('wm-err');
+
+        if (!name) {
+          errEl.textContent = t('badName');
+          errEl.classList.add('show');
+          return;
+        }
+        if (!/^\d{4}$/.test(pin)) {
+          errEl.textContent = t('badPin');
+          errEl.classList.add('show');
+          return;
+        }
+        if (isPinDuplicate(pin, workerId || null)) {
+          errEl.textContent = t('dupPin');
+          errEl.classList.add('show');
+          return;
+        }
+
+        if (workerId) {
+          const w = getWorker(workerId);
+          if (w) {
+            w.name = name;
+            w.pin = pin;
+            w.rate = rate;
+            w.defaultBhada = defaultBhada;
+            w.color = modalColor;
+            w.logo = modalLogo;
+          }
+        } else {
+          db.workers.push({
+            id: 'w_' + Date.now(),
+            name: name,
+            pin: pin,
+            rate: rate,
+            defaultBhada: defaultBhada,
+            color: modalColor,
+            logo: modalLogo,
+            attendance: {},
+            pendingAttendance: {},
+            dailyBhada: {},
+            aadhaar: { front: null, back: null, history: [] },
+            extras: {},
+            advances: []
+          });
+        }
+        saveDB(true);
+        closeModal();
+        render(false);
+        toast(t('saved'));
+      },
+
+      openDeleteConfirm: function (workerId) {
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--red);">${ico('trash', 22)} ${t('del')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <p style="font-size:15px;font-weight:700;margin-bottom:18px;color:var(--text-sub);">${t('confirmDel')}</p>
+              <div style="display:flex;gap:10px;">
+                <button class="btn-soft" style="flex:1;" onclick="VC.closeModal()">${t('cancel')}</button>
+                <button class="btn-primary" style="flex:1;background:var(--red);" onclick="VC.deleteWorker('${esc(workerId)}')">${t('del')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      deleteWorker: function (workerId) {
+        db.workers = db.workers.filter(w => w.id !== workerId);
+        saveDB(true);
+        closeModal();
+        VC.goHome();
+        toast(t('saved'));
+      },
+
+      closeModal: closeModal
+    };
+
+    window.VC = VC;
+
+    document.addEventListener('click', function (e) {
+      if (ui.menuOpen && !e.target.closest('.menu-wrap')) {
+        VC.closeMenu();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (ui.menuOpen) { VC.closeMenu(); return; }
+        const mr = document.getElementById('modal-root');
+        if (mr && mr.innerHTML) { closeModal(); return; }
+      }
+      if (ui.screen !== 'login') return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        VC.pinKey(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        VC.pinBack();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        VC.pinClear();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      render(false);
+      syncFromSheet(false);
+    });
+  })();
+  </script>
+</body>
+</html>
