@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -11,8 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="हाज़िरी कार्ड" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link id="vc-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='15%25' y1='10%25' x2='85%25' y2='90%25'%3E%3Cstop offset='0%25' stop-color='%23E2D79E'/%3E%3Cstop offset='50%25' stop-color='%23C9BA7B'/%3E%3Cstop offset='100%25' stop-color='%23A89758'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='url(%23g)'/%3E%3Cg stroke='%23FFFFFF' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M18 65 L32 79 C35 82 40 82 43 79 L48 74 L31 57 L20 62 C17 63 16 64 18 65 Z'/%3E%3Crect x='25' y='64' width='12' height='8' rx='2' transform='rotate(45 31 68)'/%3E%3Cpath d='M33 55 L73 18 L82 28 L77 33 L74 31 L71 36 L68 34 L65 39 L62 37 L59 42 L56 40 L53 45 L50 43 L47 48 L44 46 L41 51 L38 49'/%3E%3Cpath d='M43 44 L73 74 C76 77 80 77 83 74 C86 71 86 67 83 64 L53 34 Z' fill='url(%23g)'/%3E%3Cpath d='M25 36 L34 27 C39 22 46 20 53 23 C49 26 47 29 48 33 L40 41 L35 36 L31 40 L25 36 Z' fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E" />
+  <link id="vc-favicon" rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <style>
     /* =========================================================================
        1. DESIGN TOKENS — WARM GOLD LIGHT & CHARCOAL GOLD DARK THEMES
@@ -1829,7 +1829,7 @@
     }
   </style>
 </head>
-<body>
+<body translate="no" class="notranslate">
   <div id="app-shell">
     <header class="top-bar" id="top-bar"></header>
     <main class="main-area" id="main-area"></main>
@@ -1846,22 +1846,29 @@
        1. PRE-CONFIGURED GOOGLE SHEETS LIVE SYNC URL & CONSTANTS
        ======================================================================= */
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyYhVEFvOQ10me3xvV7hectoFzGPB-bTsdqd56uz7C2663QuOg-Xmw9q8_33H65mm5uZw/exec';
-    const DEFAULT_CUSTOM_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
+    const DEFAULT_CUSTOM_LOGO = 'icons/logo.png';
+    const BROKEN_PRIVATE_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
     const STORAGE_KEY = 'vish_contractors_hajiri_v2';
 
     /* =======================================================================
-       2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO (GDRIVE + FALLBACK), THEMES & ICONS
+       2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO (ORIGINAL IMAGE + FALLBACK), THEMES & ICONS
        ======================================================================= */
     let _logoSeq = 0;
 
     function normalizeDriveLogoUrl(raw) {
       const s = String(raw || '').trim();
       if (!s) return '';
+      if (s === BROKEN_PRIVATE_LOGO) return DEFAULT_CUSTOM_LOGO;
       const m1 = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
       if (m1) return 'https://lh3.googleusercontent.com/d/' + m1[1];
       const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (m2 && s.includes('drive.google.com')) return 'https://lh3.googleusercontent.com/d/' + m2[1];
       return s;
+    }
+
+    function getEffectiveLogoUrl() {
+      const raw = (typeof db !== 'undefined' && db && db.customLogo) ? normalizeDriveLogoUrl(db.customLogo) : '';
+      return raw || DEFAULT_CUSTOM_LOGO;
     }
 
     function getVishFallbackSVG(size, hidden) {
@@ -1894,9 +1901,9 @@
 
     function getVishLogoSVG(size) {
       const s = size || 84;
-      const logoUrl = (typeof db !== 'undefined' && db && db.customLogo) ? normalizeDriveLogoUrl(db.customLogo) : DEFAULT_CUSTOM_LOGO;
+      const logoUrl = getEffectiveLogoUrl();
       if (logoUrl) {
-        return `<span style="width:${s}px;height:${s}px;border-radius:50%;overflow:hidden;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.16);"><img src="${esc(logoUrl)}" alt="Vish Contractors" style="width:100%;height:100%;object-fit:cover;display:block;" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />${getVishFallbackSVG(s, true)}</span>`;
+        return `<span style="width:${s}px;height:${s}px;border-radius:50%;overflow:hidden;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.16);"><img src="${esc(logoUrl)}" alt="Vish Contractors" style="width:100%;height:100%;object-fit:cover;display:block;" referrerpolicy="no-referrer" onerror="if(this.dataset.fb!=='1'&&this.src.indexOf('icons/logo.png')===-1){this.dataset.fb='1';this.src='icons/logo.png';return;}this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />${getVishFallbackSVG(s, true)}</span>`;
       }
       return getVishFallbackSVG(s, false);
     }
@@ -2604,7 +2611,10 @@
             if (data.companyName) db.companyName = String(data.companyName);
             if (data.ownerPin) db.ownerPin = String(data.ownerPin);
             if (data.ownerPhone) db.ownerPhone = String(data.ownerPhone);
-            if ('customLogo' in data) db.customLogo = data.customLogo ? String(data.customLogo) : '';
+            if ('customLogo' in data) {
+              const normL = normalizeDriveLogoUrl(data.customLogo || '');
+              db.customLogo = normL || DEFAULT_CUSTOM_LOGO;
+            }
             db.lang = keepLang;
             db.theme = keepTheme;
             db.syncUrl = keepUrl;
@@ -3656,9 +3666,13 @@
       ctx.fillStyle = '#1a1d24';
       ctx.fillRect(14, 14, W - 28, HEADER_H - 20);
 
-      // Official circular Vish Contractors logo on 2x Canvas (Google Drive image with fallback)
+      // Official circular Vish Contractors logo on 2x Canvas (Drive / local logo.png with fallback)
       const cx = 68, cy = 74, r = 36;
-      const logoImg = await loadLogoImageForCanvas(normalizeDriveLogoUrl(db.customLogo || DEFAULT_CUSTOM_LOGO));
+      const effUrl = getEffectiveLogoUrl();
+      let logoImg = await loadLogoImageForCanvas(effUrl);
+      if (!logoImg && effUrl !== DEFAULT_CUSTOM_LOGO) {
+        logoImg = await loadLogoImageForCanvas(DEFAULT_CUSTOM_LOGO);
+      }
       let drewLogoImg = false;
       if (logoImg) {
         try {
@@ -4274,7 +4288,9 @@
             saveDB(true);
             toast(t('aadhaarUploaded'));
           } catch (err) {
-            toast(t('aadhaarFail'), true);
+            const msg = String((err && err.message) || '');
+            const isDriveAuth = /DriveApp|permission|authorization/i.test(msg);
+            toast(isDriveAuth ? (db.lang === 'hi' ? 'Apps Script में Drive अनुमति दें' : 'Authorize Drive in Apps Script') : t('aadhaarFail'), true);
           } finally {
             delete ui.aadhaarUploading[key];
             if (inputEl) inputEl.value = '';
@@ -4686,14 +4702,18 @@
               })
             });
             const result = await res.json();
-            if (!result || result.status !== 'ok' || !result.url) throw new Error('Upload failed');
+            if (!result || result.status !== 'ok' || !result.url) {
+              throw new Error((result && result.message) || 'Upload failed');
+            }
             const logoIn = document.getElementById('own-logo');
             if (logoIn) logoIn.value = result.url;
             db.customLogo = result.url;
             saveDB(true);
             toast(t('saved'));
           } catch (err) {
-            toast(t('aadhaarFail'), true);
+            const msg = String((err && err.message) || '');
+            const isDriveAuth = /DriveApp|permission|authorization/i.test(msg);
+            toast(isDriveAuth ? (db.lang === 'hi' ? 'Apps Script में Drive अनुमति दें' : 'Authorize Drive in Apps Script') : t('aadhaarFail'), true);
           } finally {
             if (inputEl) inputEl.value = '';
           }
