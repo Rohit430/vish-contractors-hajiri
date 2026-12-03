@@ -1649,6 +1649,184 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
     }
+
+    /* =========================================================================
+       11. RESPONSIVE PC / DESKTOP & TABLET LAYOUT (>= 768px)
+       ========================================================================= */
+    @media (min-width: 768px) {
+      #app-shell {
+        max-width: 980px;
+        height: calc(100dvh - 28px);
+        margin: 14px auto;
+        border-radius: 24px;
+        border: 1.5px solid var(--border-strong);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .top-bar {
+        padding: 10px 22px;
+        min-height: 64px;
+      }
+
+      .main-area {
+        padding: 20px 26px;
+        gap: 18px;
+      }
+
+      .main-area.att-mode {
+        padding: 0;
+      }
+
+      .main-area::-webkit-scrollbar,
+      .att-scroll-wrap::-webkit-scrollbar,
+      .sheet::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .main-area::-webkit-scrollbar-thumb,
+      .att-scroll-wrap::-webkit-scrollbar-thumb,
+      .sheet::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 999px;
+      }
+
+      .pin-screen {
+        justify-content: center;
+        gap: 22px;
+        padding: 20px;
+      }
+
+      .key-btn:hover {
+        border-color: var(--gold);
+        background: var(--gold-soft);
+      }
+
+      .bento-strip {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+
+      .bento-card {
+        padding: 16px 14px;
+      }
+
+      .bento-card.clickable:hover,
+      .person-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+        border-color: var(--gold);
+      }
+
+      .people-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+
+      .person-card {
+        padding: 18px 12px 14px;
+      }
+
+      .bottom-nav {
+        max-width: 520px;
+        margin: 0 auto 12px;
+        border-radius: 18px;
+        border: 1.5px solid var(--border);
+        padding: 6px 10px;
+        box-shadow: var(--shadow-md);
+      }
+
+      .nav-pill:hover {
+        background: var(--bg-subtle);
+      }
+
+      .nav-pill.active:hover {
+        background: var(--gold-soft);
+      }
+
+      .day-row {
+        padding: 10px 22px;
+        gap: 12px;
+      }
+
+      .day-date-col {
+        min-width: 56px;
+        flex-direction: row;
+        gap: 8px;
+      }
+
+      .h-btn {
+        min-width: 48px;
+        height: 40px;
+        font-size: 13px;
+      }
+
+      .h-btn:hover {
+        border-color: var(--gold);
+      }
+
+      .bhada-chip {
+        min-width: 68px;
+        height: 38px;
+        font-size: 12px;
+      }
+
+      .modal-bg {
+        align-items: center;
+        padding: 20px;
+      }
+
+      .sheet {
+        border-radius: 24px;
+        padding: 22px 24px;
+      }
+
+      .modal-bg:not(.center) .sheet::before {
+        display: none;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .card-3d.page-1 {
+        display: grid;
+        grid-template-columns: 310px 1fr;
+        align-items: stretch;
+      }
+
+      .card-3d.page-1 .id-banner {
+        justify-content: center;
+        padding: 26px 18px;
+      }
+
+      .card-3d.page-1 .id-body {
+        padding: 20px 22px;
+      }
+
+      .hisab-wrap {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        padding: 20px 24px;
+      }
+
+      .hisab-wrap .scope-bar,
+      .hisab-wrap .month-nav-row,
+      .hisab-wrap .hisab-total-row,
+      .hisab-wrap .adv-box,
+      .hisab-wrap .gpay-balance-card,
+      .hisab-wrap > .btn-primary {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (min-width: 1040px) {
+      #app-shell {
+        max-width: 1080px;
+      }
+
+      .people-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
   </style>
 </head>
 <body>
@@ -2946,7 +3124,7 @@
 
       main.innerHTML = `
         <div class="stage-3d" id="swipe-stage">
-          <div class="card-3d ${ui.flipClass}" style="border-color:${th.border};">
+          <div class="card-3d page-${ui.page} ${ui.flipClass}" style="border-color:${th.border};">
             ${body}
           </div>
         </div>
@@ -3340,7 +3518,7 @@
             </div>
           </div>
 
-          <div class="hisab-row" style="background:var(--gold-soft);border-color:var(--gold);">
+          <div class="hisab-row hisab-total-row" style="background:var(--gold-soft);border-color:var(--gold);">
             <div class="hisab-left">
               <div class="hisab-ico" style="background:var(--gold);color:#fff;">${ico('plus', 20)}</div>
               <span class="hisab-lbl">${t('total')}</span>
@@ -4712,6 +4890,15 @@
         if (ui.menuOpen) { VC.closeMenu(); return; }
         const mr = document.getElementById('modal-root');
         if (mr && mr.innerHTML) { closeModal(); return; }
+      }
+      if (ui.screen === 'card') {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        const mr = document.getElementById('modal-root');
+        const hasModal = !!(mr && mr.innerHTML);
+        if (!hasModal && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          if (e.key === 'ArrowRight' && ui.page < 3) { e.preventDefault(); VC.switchPage(ui.page + 1); return; }
+          if (e.key === 'ArrowLeft' && ui.page > 1) { e.preventDefault(); VC.switchPage(ui.page - 1); return; }
+        }
       }
       if (ui.screen !== 'login') return;
       if (e.key >= '0' && e.key <= '9') {
