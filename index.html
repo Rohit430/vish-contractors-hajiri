@@ -2,8 +2,16 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta id="vc-theme-color" name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="हाज़िरी कार्ड" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link id="vc-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='15%25' y1='10%25' x2='85%25' y2='90%25'%3E%3Cstop offset='0%25' stop-color='%23E2D79E'/%3E%3Cstop offset='50%25' stop-color='%23C9BA7B'/%3E%3Cstop offset='100%25' stop-color='%23A89758'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='url(%23g)'/%3E%3Cg stroke='%23FFFFFF' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M18 65 L32 79 C35 82 40 82 43 79 L48 74 L31 57 L20 62 C17 63 16 64 18 65 Z'/%3E%3Crect x='25' y='64' width='12' height='8' rx='2' transform='rotate(45 31 68)'/%3E%3Cpath d='M33 55 L73 18 L82 28 L77 33 L74 31 L71 36 L68 34 L65 39 L62 37 L59 42 L56 40 L53 45 L50 43 L47 48 L44 46 L41 51 L38 49'/%3E%3Cpath d='M43 44 L73 74 C76 77 80 77 83 74 C86 71 86 67 83 64 L53 34 Z' fill='url(%23g)'/%3E%3Cpath d='M25 36 L34 27 C39 22 46 20 53 23 C49 26 47 29 48 33 L40 41 L35 36 L31 40 L25 36 Z' fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E" />
   <style>
     /* =========================================================================
@@ -85,29 +93,44 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", Helvetica, Arial, sans-serif;
       background: var(--bg-outer);
       color: var(--text-main);
-      min-height: 100vh;
+      height: 100dvh;
       display: flex;
       justify-content: center;
-      overflow-x: hidden;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
       transition: background 0.2s, color 0.2s;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     #app-shell {
       width: 100%;
       max-width: 480px;
-      min-height: 100vh;
+      height: 100dvh;
       background: var(--bg-app);
       display: flex;
       flex-direction: column;
       position: relative;
+      overflow: hidden;
       box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
     }
 
@@ -115,17 +138,16 @@
        2. TOP BAR & 3-DOT MINI MENU
        ========================================================================= */
     .top-bar {
-      position: sticky;
-      top: 0;
+      flex-shrink: 0;
       z-index: 40;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      padding: 8px 10px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      min-height: 60px;
+      min-height: calc(58px + env(safe-area-inset-top));
     }
 
     .top-left {
@@ -324,12 +346,42 @@
        ========================================================================= */
     .main-area {
       flex: 1;
-      padding: 14px;
-      padding-bottom: 92px;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding: 12px;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
+
+    .main-area.att-mode {
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .install-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s;
+    }
+
+    .install-pill-btn:active { transform: scale(0.95); }
 
     .btn-primary {
       min-height: 50px;
@@ -719,6 +771,7 @@
       perspective: 1400px;
       width: 100%;
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
     }
@@ -728,7 +781,7 @@
       border-radius: var(--radius-xl);
       background: var(--bg-surface);
       box-shadow: var(--shadow-lg);
-      border: 2.5px solid var(--gold);
+      border: 2px solid var(--gold);
       overflow: hidden;
       transform-style: preserve-3d;
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s;
@@ -736,28 +789,35 @@
       flex-direction: column;
     }
 
+    .main-area.att-mode .card-3d {
+      flex: 1;
+      min-height: 0;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      border-bottom: none;
+      box-shadow: none;
+    }
+
     .card-3d.flip-left { transform: rotateY(-18deg) translateX(-18px) scale(0.96); opacity: 0.4; }
     .card-3d.flip-right { transform: rotateY(18deg) translateX(18px) scale(0.96); opacity: 0.4; }
 
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
+      flex-shrink: 0;
       width: 100%;
-      max-width: 480px;
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
-      padding: 8px 12px 10px;
+      padding: 6px 12px calc(8px + env(safe-area-inset-bottom));
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       z-index: 45;
-      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
     }
 
     .nav-pill {
-      min-height: 52px;
+      min-height: 50px;
       border-radius: 16px;
       border: none;
       background: transparent;
@@ -770,7 +830,10 @@
       justify-content: center;
       gap: 3px;
       cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
     }
+
+    .nav-pill:active { transform: scale(0.94); }
 
     .nav-pill.active {
       background: var(--gold-soft);
@@ -1090,10 +1153,11 @@
        8. PAGE 2: UNIFIED CONTINUOUS MULTI-MONTH ATTENDANCE LIST
        ========================================================================= */
     .att-scroll-wrap {
-      height: calc(100vh - 172px);
-      min-height: 440px;
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       background: var(--bg-app);
       padding-bottom: 24px;
     }
@@ -1449,13 +1513,32 @@
       background: var(--bg-surface);
       color: var(--text-main);
       border-radius: 26px 26px 0 0;
-      padding: 18px 18px 24px;
-      max-height: 90vh;
+      padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+      max-height: 90dvh;
       overflow-y: auto;
       box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.35);
+      animation: sheetUp 0.18s ease-out;
     }
 
-    .modal-bg.center .sheet { border-radius: 24px; }
+    .modal-bg:not(.center) .sheet::before {
+      content: "";
+      display: block;
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 12px;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(18px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-bg.center .sheet {
+      border-radius: 24px;
+      padding: 18px 18px 22px;
+    }
 
     .sheet-head {
       display: flex;
@@ -1787,7 +1870,11 @@
         aadhaarUploaded: 'आधार Drive में सेव हो गया',
         aadhaarFail: 'आधार अपलोड नहीं हो सका',
         aadhaarCleared: 'कार्ड से हटाया (Drive में सुरक्षित)',
-        badAmount: 'सही रकम डालें'
+        badAmount: 'सही रकम डालें',
+        installApp: 'ऐप इंस्टॉल करें',
+        appInstalled: 'ऐप इंस्टॉल हो गया!',
+        iosInstallTitle: 'iPhone / iPad में इंस्टॉल करें',
+        iosInstallDesc: 'नीचे Share बटन दबाएं और "Add to Home Screen" चुनें।'
       },
       en: {
         company: 'Vish Contractors',
@@ -1875,7 +1962,11 @@
         aadhaarUploaded: 'Saved permanently to Drive',
         aadhaarFail: 'Aadhaar upload failed',
         aadhaarCleared: 'Cleared from card (kept in Drive)',
-        badAmount: 'Enter a valid amount'
+        badAmount: 'Enter a valid amount',
+        installApp: 'Install App',
+        appInstalled: 'App installed!',
+        iosInstallTitle: 'Install on iPhone / iPad',
+        iosInstallDesc: 'Tap the Share button at the bottom and choose "Add to Home Screen".'
       }
     };
 
@@ -2197,6 +2288,29 @@
 
     let db = loadLocalDB();
 
+    function isStandaloneMode() {
+      try {
+        return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function isIosSafari() {
+      try {
+        const ua = window.navigator.userAgent || '';
+        return /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function haptic(ms) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(ms || 10);
+      } catch (e) {}
+    }
+
     const nowInit = getTodayMidnight();
     const ui = {
       screen: 'login',
@@ -2215,7 +2329,9 @@
       isPushing: false,
       lastSlipDataUrl: '',
       menuOpen: false,
-      aadhaarUploading: {}
+      aadhaarUploading: {},
+      installPrompt: null,
+      isStandalone: isStandaloneMode()
     };
 
     function saveLocalOnly() {
@@ -2339,7 +2455,10 @@
     }
 
     function applyTheme() {
-      document.body.classList.toggle('dark', db.theme === 'dark');
+      const isDark = db.theme === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      const metaTheme = document.getElementById('vc-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#1a1d24' : '#ffffff');
     }
 
     function toast(msg, isError) {
@@ -2473,6 +2592,10 @@
     function render(scrollToCurrentMonth) {
       applyTheme();
       renderTopBar();
+      const main = document.getElementById('main-area');
+      if (main) {
+        main.classList.toggle('att-mode', ui.screen === 'card' && ui.page === 2);
+      }
       const navRoot = document.getElementById('bottom-nav-root');
       if (ui.screen === 'login') {
         if (navRoot) navRoot.innerHTML = '';
@@ -2515,11 +2638,18 @@
       const isOwner = ui.role === 'owner';
       const isLoggedIn = ui.screen !== 'login';
       const pendingCount = isOwner ? getTotalPendingCount() : 0;
+      const canInstall = !ui.isStandalone && (!!ui.installPrompt || isIosSafari());
 
       let menuHtml = '';
       if (ui.menuOpen) {
         menuHtml = `
           <div class="mini-menu" role="menu">
+            ${canInstall ? `
+              <button class="mini-menu-item" style="color:var(--gold);" onclick="VC.closeMenu(); VC.installApp()">
+                <span class="mini-menu-left">${ico('download', 18)} <span>${t('installApp')}</span></span>
+              </button>
+              <div class="mini-menu-sep"></div>
+            ` : ''}
             <button class="mini-menu-item" onclick="VC.closeMenu(); VC.toggleLang()">
               <span class="mini-menu-left">${ico('globe', 18)} <span>${t('menuLang')}</span></span>
             </button>
@@ -2575,6 +2705,7 @@
       if (!main) return;
       const dots = [0, 1, 2, 3].map(i => `<div class="pin-dot ${i < ui.pinInput.length ? 'filled' : ''}"></div>`).join('');
       const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
+      const canInstall = !ui.isStandalone && (!!ui.installPrompt || isIosSafari());
 
       main.innerHTML = `
         <div class="pin-screen">
@@ -2582,13 +2713,18 @@
             ${brandLogoSVG(88)}
             <div class="pin-company">${esc(compLabel)}</div>
             <div class="pin-tagline">${t('tagline')}</div>
-            <div style="margin-top:6px;font-size:14px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
+            ${canInstall ? `
+              <button type="button" class="install-pill-btn" onclick="VC.installApp()">
+                ${ico('download', 15)} <span>${t('installApp')}</span>
+              </button>
+            ` : ''}
+            <div style="margin-top:4px;font-size:14px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
               ${ico('lock', 16)} <span>${t('enterPin')}</span>
             </div>
             <div class="pin-dots ${ui.pinShake ? 'shake' : ''}">
               ${dots}
             </div>
-            ${ui.pinError ? `<div class="pin-err-pill">${ico('alert', 15)} <span>${t('wrongPin')}</span></div>` : `<div style="height:28px;"></div>`}
+            ${ui.pinError ? `<div class="pin-err-pill">${ico('alert', 15)} <span>${t('wrongPin')}</span></div>` : `<div style="height:24px;"></div>`}
           </div>
 
           <div class="keypad">
@@ -2646,6 +2782,7 @@
     function renderHome() {
       const main = document.getElementById('main-area');
       if (!main) return;
+      const prevMainY = main.scrollTop;
       const prevWinY = window.scrollY;
       const todayNow = getTodayMidnight();
       const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
@@ -2720,6 +2857,7 @@
         </div>
       `;
 
+      if (prevMainY > 0) main.scrollTop = prevMainY;
       if (prevWinY > 0) window.scrollTo(0, prevWinY);
     }
 
@@ -2752,7 +2890,10 @@
       const th = THEMES[w.color] || THEMES.gold;
       const isOwner = ui.role === 'owner';
 
-      // Preserve inner attendance scroll & window scroll before DOM replacement
+      main.classList.toggle('att-mode', ui.page === 2);
+
+      // Preserve inner attendance scroll, main scroll, & window scroll before DOM replacement
+      const prevMainY = main.scrollTop;
       const prevWinY = window.scrollY;
       const prevAttEl = document.getElementById('att-scroll');
       const prevScrollTop = prevAttEl ? prevAttEl.scrollTop : 0;
@@ -2788,6 +2929,8 @@
             nextAttEl.scrollTop = prevScrollTop;
           }
         }
+      } else if (prevMainY > 0 && !scrollToCurrentMonth) {
+        main.scrollTop = prevMainY;
       }
       if (prevWinY > 0 && !scrollToCurrentMonth) {
         window.scrollTo(0, prevWinY);
@@ -3530,6 +3673,7 @@
 
       pinKey: function (digit) {
         if (ui.screen !== 'login' || ui.pinInput.length >= 4) return;
+        haptic(8);
         ui.pinInput += digit;
         ui.pinError = false;
         ui.pinShake = false;
@@ -3587,13 +3731,44 @@
 
       switchPage: function (target) {
         if (target === ui.page || target < 1 || target > 3) return;
+        haptic(8);
         ui.flipClass = target > ui.page ? 'flip-left' : 'flip-right';
         renderCard(false);
         setTimeout(() => {
           ui.page = target;
           ui.flipClass = '';
+          const main = document.getElementById('main-area');
+          if (main) main.scrollTop = 0;
           render(target === 2);
         }, 130);
+      },
+
+      installApp: async function () {
+        if (ui.installPrompt) {
+          try {
+            ui.installPrompt.prompt();
+            const choice = await ui.installPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              ui.installPrompt = null;
+              renderTopBar();
+              if (ui.screen === 'login') renderLogin();
+            }
+          } catch (e) {}
+          return;
+        }
+        if (isIosSafari()) {
+          document.getElementById('modal-root').innerHTML = `
+            <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+              <div class="sheet">
+                <div class="sheet-head">
+                  <div class="sheet-title">${getVishLogoSVG(26)} ${t('iosInstallTitle')}</div>
+                  <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+                </div>
+                <p style="font-size:14px;font-weight:700;color:var(--text-sub);line-height:1.5;">${t('iosInstallDesc')}</p>
+              </div>
+            </div>
+          `;
+        }
       },
 
       copyPin: function (pin) { copyText(pin); },
@@ -3609,6 +3784,7 @@
       // Worker writes ONLY to `pendingAttendance` (never shown as pending to them, immediately reflected in their UI).
       toggleDay: function (workerId, ymd, y, m0, d, status) {
         if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
+        haptic(10);
         const w = getWorker(workerId);
         if (!w) return;
         if (!w.attendance) w.attendance = {};
@@ -4406,7 +4582,25 @@
       }
     });
 
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      ui.installPrompt = e;
+      renderTopBar();
+      if (ui.screen === 'login') renderLogin();
+    });
+
+    window.addEventListener('appinstalled', function () {
+      ui.installPrompt = null;
+      ui.isStandalone = true;
+      renderTopBar();
+      if (ui.screen === 'login') renderLogin();
+      toast(t('appInstalled'));
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
       render(false);
       syncFromSheet(false);
     });
