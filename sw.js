@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vc-hajiri-v4';
+const CACHE_NAME = 'vc-hajiri-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('_v') || url.searchParams.has('_t')) return;
 
   // Network-first for HTML navigations so GitHub Pages updates appear immediately online
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {

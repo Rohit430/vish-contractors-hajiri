@@ -2,6 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="app-build" content="2026-12-04-01" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -1849,6 +1850,8 @@
     const DEFAULT_CUSTOM_LOGO = 'icons/logo.png';
     const BROKEN_PRIVATE_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
     const STORAGE_KEY = 'vish_contractors_hajiri_v2';
+    const SESSION_KEY = 'vc_active_session_v1';
+    const APP_BUILD = '2026-12-04-01';
 
     /* =======================================================================
        2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO (ORIGINAL IMAGE + FALLBACK), THEMES & ICONS
@@ -2094,7 +2097,8 @@
         iosInstallDesc: 'नीचे Share बटन दबाएं और "Add to Home Screen" चुनें।',
         logoUrlLabel: 'लोगो लिंक (Google Drive)',
         uploadLogo: 'नया लोगो अपलोड करें',
-        applyBhadaMonth: 'इस महीने के पिछले हाज़िर दिनों का भाड़ा भी अपडेट करें'
+        applyBhadaMonth: 'इस महीने के पिछले हाज़िर दिनों का भाड़ा भी अपडेट करें',
+        updatingApp: 'नया अपडेट मिला, रीफ़्रेश हो रहा है...'
       },
       en: {
         company: 'Vish Contractors',
@@ -2189,7 +2193,8 @@
         iosInstallDesc: 'Tap the Share button at the bottom and choose "Add to Home Screen".',
         logoUrlLabel: 'Logo URL (Google Drive)',
         uploadLogo: 'Upload New Logo',
-        applyBhadaMonth: 'Also update daily bhada on marked days this month'
+        applyBhadaMonth: 'Also update daily bhada on marked days this month',
+        updatingApp: 'New update found, refreshing...'
       }
     };
 
@@ -2818,6 +2823,115 @@
       isStandalone: isStandaloneMode()
     };
 
+    function saveSession() {
+      try {
+        if (ui.screen === 'login' || !ui.role) {
+          window.sessionStorage.removeItem(SESSION_KEY);
+          return;
+        }
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          screen: ui.screen,
+          role: ui.role,
+          workerId: ui.workerId,
+          page: ui.page,
+          hisabScope: ui.hisabScope,
+          hisabYM: ui.hisabYM
+        }));
+      } catch (e) {}
+    }
+
+    function clearSession() {
+      try { window.sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
+    function restoreSession() {
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (!s || !s.role || s.screen === 'login') return;
+        if (s.role === 'worker' && (!s.workerId || !getWorker(s.workerId))) return;
+        if (s.screen === 'card' && (!s.workerId || !getWorker(s.workerId))) {
+          if (s.role === 'owner') {
+            ui.role = 'owner';
+            ui.screen = 'home';
+          }
+          return;
+        }
+        ui.role = s.role;
+        ui.screen = s.screen;
+        ui.workerId = s.workerId || null;
+        ui.page = (s.page >= 1 && s.page <= 3) ? s.page : 1;
+        ui.hisabScope = s.hisabScope === 'all' ? 'all' : 'month';
+        if (s.hisabYM) ui.hisabYM = s.hisabYM;
+      } catch (e) {}
+    }
+
+    function getDbFingerprint() {
+      try {
+        return JSON.stringify({
+          companyName: db.companyName,
+          ownerPin: db.ownerPin,
+          ownerPhone: db.ownerPhone,
+          customLogo: db.customLogo,
+          workers: db.workers
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function isUserBusyEditing() {
+      const mr = document.getElementById('modal-root');
+      if (mr && mr.innerHTML.trim()) return true;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return true;
+      if (ui.hasPendingPush || ui.isPushing) return true;
+      if (Object.keys(ui.aadhaarUploading || {}).length > 0) return true;
+      return false;
+    }
+
+    let _swReg = null;
+    let _updateChecking = false;
+    let _updatePendingReload = false;
+
+    async function checkForAppUpdate() {
+      if (_updateChecking || !location.protocol.startsWith('http')) return;
+      _updateChecking = true;
+      try {
+        if (_swReg) {
+          _swReg.update().catch(function () {});
+        }
+        const res = await fetch('./index.html?_v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/<meta\s+name=["']app-build["']\s+content=["']([^"']+)["']/i);
+        const remoteBuild = m ? m[1] : '';
+        if (remoteBuild && remoteBuild !== APP_BUILD) {
+          _updatePendingReload = true;
+          tryPerformAppReload(html);
+        }
+      } catch (e) {
+      } finally {
+        _updateChecking = false;
+      }
+    }
+
+    async function tryPerformAppReload(freshHtml) {
+      if (!_updatePendingReload) return;
+      if (isUserBusyEditing()) return;
+      _updatePendingReload = false;
+      saveSession();
+      try {
+        if ('caches' in window && freshHtml) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.open(k).then(c => c.put('./index.html', new Response(freshHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })))));
+        }
+      } catch (e) {}
+      toast(t('updatingApp'));
+      setTimeout(() => { window.location.reload(); }, 550);
+    }
+
     function saveLocalOnly() {
       memoryFallback = db;
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
@@ -2841,13 +2955,21 @@
       renderTopBar();
     }
 
-    async function syncFromSheet(showToast) {
+    let _syncInFlight = false;
+
+    async function syncFromSheet(showToast, isSilentPoll) {
       const url = getSyncUrl();
       if (!url) { setSyncStatus('offline'); return; }
+      if (_syncInFlight) return;
+      if (isSilentPoll && (ui.hasPendingPush || ui.isPushing || Object.keys(ui.aadhaarUploading || {}).length > 0)) {
+        return;
+      }
+      _syncInFlight = true;
       const startGen = syncGen;
-      setSyncStatus('syncing');
+      if (!isSilentPoll) setSyncStatus('syncing');
       try {
-        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(url + sep + '_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         let data = null;
@@ -2863,6 +2985,7 @@
           const hasWorkers = Array.isArray(data.workers) && data.workers.length > 0;
           const hasSettings = !!(data.ownerPin || data.companyName || data.ownerPhone);
           if (hasWorkers || hasSettings) {
+            const prevSnap = getDbFingerprint();
             const keepLang = db.lang;
             const keepTheme = db.theme;
             const keepUrl = db.syncUrl || DEFAULT_SYNC_URL;
@@ -2879,9 +3002,17 @@
             db.lang = keepLang;
             db.theme = keepTheme;
             db.syncUrl = keepUrl;
-            saveLocalOnly();
-            enhanceAllWorkerNames();
-            render(false);
+            const nextSnap = getDbFingerprint();
+            if (nextSnap !== prevSnap) {
+              saveLocalOnly();
+              enhanceAllWorkerNames();
+              // If current worker was removed or role PIN changed, handle gracefully
+              if (ui.screen === 'card' && !getWorker(ui.workerId)) {
+                if (ui.role === 'owner') { ui.screen = 'home'; ui.workerId = null; }
+                else { ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); }
+              }
+              render(false);
+            }
           }
         }
         setSyncStatus('live');
@@ -2889,6 +3020,8 @@
       } catch (err) {
         setSyncStatus('offline');
         if (showToast) toast(t('offlineToast'));
+      } finally {
+        _syncInFlight = false;
       }
     }
 
@@ -3242,6 +3375,7 @@
         ui.screen = 'home';
         ui.pinInput = '';
         ui.pinError = false;
+        saveSession();
         render(false);
         syncFromSheet(false);
         return;
@@ -3257,6 +3391,7 @@
         ui.screen = 'card';
         ui.pinInput = '';
         ui.pinError = false;
+        saveSession();
         render(false);
         syncFromSheet(false);
         return;
@@ -4257,6 +4392,7 @@
         ui.pinError = false;
         ui.page = 1;
         ui.menuOpen = false;
+        clearSession();
         closeModal();
         render(false);
       },
@@ -4265,6 +4401,7 @@
         ui.screen = 'home';
         ui.workerId = null;
         ui.menuOpen = false;
+        saveSession();
         render(false);
       },
 
@@ -4278,6 +4415,7 @@
         ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
         ui.screen = 'card';
         ui.menuOpen = false;
+        saveSession();
         render(false);
       },
 
@@ -4289,6 +4427,7 @@
         setTimeout(() => {
           ui.page = target;
           ui.flipClass = '';
+          saveSession();
           const main = document.getElementById('main-area');
           if (main) main.scrollTop = 0;
           render(target === 2);
@@ -4736,6 +4875,7 @@
 
       setHisabScope: function (s) {
         ui.hisabScope = s;
+        saveSession();
         renderCard(false);
       },
 
@@ -4747,6 +4887,7 @@
         const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
         if (nextYM > curYM) return;
         ui.hisabYM = nextYM;
+        saveSession();
         renderCard(false);
       },
 
@@ -5307,13 +5448,65 @@
       toast(t('appInstalled'));
     });
 
+    function startLiveSyncLoops() {
+      // Live DB sync every 8 seconds while app is visible
+      setInterval(function () {
+        if (document.visibilityState === 'visible') {
+          syncFromSheet(false, true);
+        }
+        if (_updatePendingReload) {
+          tryPerformAppReload(null);
+        }
+      }, 8000);
+
+      // App code update check every 25 seconds while app is visible
+      setInterval(function () {
+        if (document.visibilityState === 'visible') {
+          checkForAppUpdate();
+        }
+      }, 25000);
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          syncFromSheet(false, true);
+          checkForAppUpdate();
+        }
+      });
+
+      window.addEventListener('focus', function () {
+        syncFromSheet(false, true);
+      });
+
+      window.addEventListener('online', function () {
+        if (ui.hasPendingPush) {
+          pushToSheet(false);
+        } else {
+          syncFromSheet(false, true);
+        }
+        checkForAppUpdate();
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        let _reloadedForSw = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (_reloadedForSw || isUserBusyEditing()) return;
+          _reloadedForSw = true;
+          saveSession();
+          window.location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          _swReg = reg;
+          reg.update().catch(function () {});
+        }).catch(function () {});
       }
+      restoreSession();
       render(false);
       enhanceAllWorkerNames();
       syncFromSheet(false);
+      startLiveSyncLoops();
+      setTimeout(checkForAppUpdate, 2500);
     });
   })();
   </script>
