@@ -2280,6 +2280,262 @@
     }
 
     /* =======================================================================
+       4B. AUTOMATIC HINDI <-> ENGLISH WORKER NAME TRANSLITERATION
+       ======================================================================= */
+    const NAME_HI_TO_EN = {
+      'राजू': 'Raju', 'सुनील': 'Sunil', 'अमित': 'Amit', 'विकास': 'Vikas',
+      'अछेलाल': 'Achelal', 'विश्वकर्मा': 'Vishwakarma', 'राजेश': 'Rajesh',
+      'सुरेश': 'Suresh', 'महेश': 'Mahesh', 'रमेश': 'Ramesh', 'मुकेश': 'Mukesh',
+      'दिनेश': 'Dinesh', 'गणेश': 'Ganesh', 'शंकर': 'Shankar', 'मनोज': 'Manoj',
+      'संजय': 'Sanjay', 'विजय': 'Vijay', 'अजय': 'Ajay', 'राहुल': 'Rahul',
+      'रोहित': 'Rohit', 'दीपक': 'Deepak', 'अशोक': 'Ashok', 'रवि': 'Ravi',
+      'अनिल': 'Anil', 'संतोष': 'Santosh', 'पप्पू': 'Pappu', 'बबलू': 'Bablu',
+      'मोहन': 'Mohan', 'सोहन': 'Sohan', 'श्याम': 'Shyam', 'राम': 'Ram',
+      'कृष्ण': 'Krishna', 'प्रकाश': 'Prakash', 'प्रदीप': 'Pradeep', 'संदीप': 'Sandeep',
+      'अर्जुन': 'Arjun', 'करण': 'Karan', 'सूरज': 'Suraj', 'पंकज': 'Pankaj',
+      'नितिन': 'Nitin', 'सचिन': 'Sachin', 'गौरव': 'Gaurav', 'आकाश': 'Akash',
+      'विवेक': 'Vivek', 'अमन': 'Aman', 'सुमित': 'Sumit', 'हरीश': 'Harish',
+      'सतीश': 'Satish', 'नरेश': 'Naresh', 'उमेश': 'Umesh', 'कमलेश': 'Kamlesh',
+      'योगेश': 'Yogesh', 'विशाल': 'Vishal', 'विनोद': 'Vinod', 'प्रमोद': 'Pramod',
+      'सुभाष': 'Subhash', 'राकेश': 'Rakesh', 'शर्मा': 'Sharma', 'वर्मा': 'Verma',
+      'कुमार': 'Kumar', 'सिंह': 'Singh', 'यादव': 'Yadav', 'पटेल': 'Patel',
+      'खान': 'Khan', 'गुप्ता': 'Gupta', 'मिश्रा': 'Mishra', 'तिवारी': 'Tiwari',
+      'पांडे': 'Pandey', 'चौहान': 'Chauhan', 'अंसारी': 'Ansari', 'शेख': 'Sheikh',
+      'अली': 'Ali', 'लाल': 'Lal', 'बाबू': 'Babu', 'देवी': 'Devi', 'मिस्त्री': 'Mistry'
+    };
+
+    const NAME_EN_TO_HI = {};
+    Object.keys(NAME_HI_TO_EN).forEach(hi => {
+      NAME_EN_TO_HI[NAME_HI_TO_EN[hi].toLowerCase()] = hi;
+    });
+    Object.assign(NAME_EN_TO_HI, {
+      'achhelal': 'अछेलाल', 'vishvakarma': 'विश्वकर्मा', 'mohammad': 'मोहम्मद',
+      'mohammed': 'मोहम्मद', 'md': 'मो.', 'rajendra': 'राजेंद्र', 'mahendra': 'महेंद्र',
+      'surendra': 'सुरेंद्र', 'narendra': 'नरेंद्र', 'devendra': 'देवेंद्र',
+      'jitendra': 'जितेंद्र', 'dharmendra': 'धर्मेंद्र', 'kailash': 'कैलाश',
+      'lokesh': 'लोकेश', 'bharat': 'भारत', 'govind': 'गोविंद', 'laxman': 'लक्ष्मण',
+      'chandan': 'चंदन', 'kiran': 'किरण', 'tarun': 'तरुण', 'varun': 'वरुण',
+      'kapil': 'कपिल', 'girish': 'गिरीश', 'paresh': 'परेश', 'brijesh': 'बृजेश',
+      'dubey': 'दुबे', 'rathore': 'राठौर', 'shaikh': 'शेख', 'mistry': 'मिस्त्री'
+    });
+
+    function hasDevanagari(s) { return /[\u0900-\u097F]/.test(String(s || '')); }
+    function hasLatin(s) { return /[A-Za-z]/.test(String(s || '')); }
+
+    function devanagariWordToLatin(word) {
+      if (!word) return '';
+      if (NAME_HI_TO_EN[word]) return NAME_HI_TO_EN[word];
+      const CON = {
+        'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng',
+        'च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny',
+        'ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n',
+        'त':'t','थ':'th','द':'d','ध':'dh','न':'n',
+        'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m',
+        'य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h',
+        'क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','य़':'y'
+      };
+      const VOW = {
+        'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri',
+        'ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o','ऍ':'e'
+      };
+      const MATRA = {
+        'ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri',
+        'े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ॅ':'e'
+      };
+      const NASAL = { 'ं':'n','ँ':'n','ः':'h' };
+      const chars = Array.from(word);
+      let out = '';
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const next = chars[i + 1] || '';
+        const next2 = chars[i + 2] || '';
+        if (ch === 'क' && next === '्' && next2 === 'ष') {
+          const after = chars[i + 3] || '';
+          if (after === '्') { out += 'ksh'; i += 3; }
+          else if (MATRA[after]) { out += 'ksh' + MATRA[after]; i += 3; }
+          else { out += (i + 3 < chars.length ? 'ksha' : 'ksh'); i += 2; }
+          continue;
+        }
+        if (ch === 'ज' && next === '्' && next2 === 'ञ') {
+          const after = chars[i + 3] || '';
+          if (after === '्') { out += 'gy'; i += 3; }
+          else if (MATRA[after]) { out += 'gy' + MATRA[after]; i += 3; }
+          else { out += (i + 3 < chars.length ? 'gya' : 'gy'); i += 2; }
+          continue;
+        }
+        if (CON[ch]) {
+          let c = CON[ch];
+          if (next === '\u093C' && CON[ch + next]) { c = CON[ch + next]; i++; }
+          const n1 = chars[i + 1] || '';
+          if (n1 === '्') {
+            out += c;
+            i++;
+          } else if (MATRA[n1]) {
+            out += c + MATRA[n1];
+            i++;
+          } else {
+            const isLast = (i === chars.length - 1) || (i === chars.length - 2 && NASAL[chars[i + 1]]);
+            out += isLast ? c : (c + 'a');
+          }
+        } else if (VOW[ch]) {
+          out += VOW[ch];
+        } else if (NASAL[ch]) {
+          const nxt = chars[i + 1] || '';
+          out += (ch === 'ं' && 'पफबभम'.includes(nxt)) ? 'm' : NASAL[ch];
+        } else if (ch !== '्' && ch !== '\u093C') {
+          out += ch;
+        }
+      }
+      if (!out) return word;
+      return out.charAt(0).toUpperCase() + out.slice(1);
+    }
+
+    function latinWordToDevanagari(word) {
+      if (!word) return '';
+      const clean = word.toLowerCase();
+      if (NAME_EN_TO_HI[clean]) return NAME_EN_TO_HI[clean];
+      if (!/[a-z]/.test(clean)) return word;
+
+      const CONS = [
+        ['ksh','क्ष'],['chh','छ'],['shr','श्र'],['gy','ज्ञ'],
+        ['kh','ख'],['gh','घ'],['ch','च'],['jh','झ'],
+        ['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],
+        ['sh','श'],['ng','ंग'],
+        ['k','क'],['c','क'],['g','ग'],['j','ज'],['t','त'],['d','द'],
+        ['n','न'],['p','प'],['f','फ'],['b','ब'],['m','म'],['y','य'],
+        ['r','र'],['l','ल'],['v','व'],['w','व'],['s','स'],['h','ह'],['z','ज़'],['q','क'],['x','क्स']
+      ];
+      const VOW_INIT = [
+        ['aa','आ'],['ee','ई'],['oo','ऊ'],['ai','ऐ'],['au','औ'],['ou','औ'],['ri','ऋ'],
+        ['a','अ'],['i','इ'],['u','उ'],['e','ए'],['o','ओ']
+      ];
+      const VOW_MATRA = [
+        ['aa','ा'],['ee','ी'],['oo','ू'],['ai','ै'],['au','ौ'],['ou','ौ'],
+        ['a',''],['i','ि'],['u','ु'],['e','े'],['o','ो']
+      ];
+
+      let i = 0;
+      let out = '';
+      let prevWasCons = false;
+
+      while (i < clean.length) {
+        const rest = clean.slice(i);
+        // Check vowel
+        let matchedV = null;
+        if (!prevWasCons) {
+          for (const [k, v] of VOW_INIT) {
+            if (rest.startsWith(k)) { matchedV = [k, v]; break; }
+          }
+          if (matchedV) {
+            out += matchedV[1];
+            i += matchedV[0].length;
+            prevWasCons = false;
+            continue;
+          }
+        } else {
+          for (const [k, v] of VOW_MATRA) {
+            if (rest.startsWith(k)) { matchedV = [k, v]; break; }
+          }
+          if (matchedV) {
+            // Word-final 'a' after consonant usually needs 'ा' for Indian names like Raju/Rama? Only if 'aa', else silent/inherent
+            if (matchedV[0] === 'a' && i + 1 === clean.length) {
+              out += 'ा';
+            } else {
+              out += matchedV[1];
+            }
+            i += matchedV[0].length;
+            prevWasCons = false;
+            continue;
+          }
+        }
+
+        // Check consonant
+        let matchedC = null;
+        for (const [k, v] of CONS) {
+          if (rest.startsWith(k)) { matchedC = [k, v]; break; }
+        }
+        if (matchedC) {
+          // Collapse doubled consonant like 'pp' -> half + full
+          if (prevWasCons) {
+            out += '्';
+          }
+          out += matchedC[1];
+          i += matchedC[0].length;
+          prevWasCons = true;
+          continue;
+        }
+
+        // Fallback character
+        out += word[i];
+        i++;
+        prevWasCons = false;
+      }
+      return out;
+    }
+
+    function transliterateName(name, targetLang) {
+      const s = String(name || '').trim();
+      if (!s) return '';
+      if (targetLang === 'en') {
+        if (!hasDevanagari(s)) return s;
+        return s.split(/\s+/).map(w => hasDevanagari(w) ? devanagariWordToLatin(w) : w).join(' ');
+      }
+      if (targetLang === 'hi') {
+        if (!hasLatin(s)) return s;
+        return s.split(/\s+/).map(w => hasLatin(w) ? latinWordToDevanagari(w) : w).join(' ');
+      }
+      return s;
+    }
+
+    function getWorkerName(w, forcedLang) {
+      if (!w) return '';
+      const lang = forcedLang || (db && db.lang) || 'hi';
+      if (lang === 'hi') {
+        if (w.nameHi) return w.nameHi;
+        return hasDevanagari(w.name) ? w.name : transliterateName(w.name, 'hi');
+      }
+      if (w.nameEn) return w.nameEn;
+      return (hasLatin(w.name) && !hasDevanagari(w.name)) ? w.name : transliterateName(w.name, 'en');
+    }
+
+    const _translitInFlight = {};
+    async function fetchGoogleHindiTranslit(text) {
+      const q = String(text || '').trim();
+      if (!q || !hasLatin(q)) return null;
+      try {
+        const res = await fetch('https://inputtools.google.com/request?text=' + encodeURIComponent(q) + '&itc=hi-t-i0-und&num=1');
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (Array.isArray(json) && json[0] === 'SUCCESS' && json[1] && json[1][0] && json[1][0][1] && json[1][0][1][0]) {
+          return String(json[1][0][1][0]);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function enhanceWorkerNamesInBg(w, shouldSaveCloud) {
+      if (!w || !w.name || !hasLatin(w.name) || w.nameHiSrc === w.name) return;
+      const key = w.id + '::' + w.name;
+      if (_translitInFlight[key]) return;
+      _translitInFlight[key] = true;
+      fetchGoogleHindiTranslit(w.name).then(hi => {
+        delete _translitInFlight[key];
+        if (hi && hasDevanagari(hi) && w.nameHiSrc !== w.name) {
+          w.nameHi = hi;
+          w.nameHiSrc = w.name;
+          if (shouldSaveCloud && ui.role === 'owner') saveDB(true);
+          else saveLocalOnly();
+          if (db.lang === 'hi') render(false);
+        }
+      });
+    }
+
+    function enhanceAllWorkerNames() {
+      if (!db || !Array.isArray(db.workers)) return;
+      db.workers.forEach(w => enhanceWorkerNamesInBg(w, false));
+    }
+
+    /* =======================================================================
        5. DATA NORMALIZATION, STORAGE & GOOGLE SHEETS LIVE SYNC
        ======================================================================= */
     let memoryFallback = null;
@@ -2296,6 +2552,9 @@
       if (!w || typeof w !== 'object') return w;
       w.id = String(w.id || ('w_' + Math.random().toString(36).slice(2, 8)));
       w.name = String(w.name || 'Worker');
+      w.nameHi = w.nameHi ? String(w.nameHi) : (hasDevanagari(w.name) ? w.name : transliterateName(w.name, 'hi'));
+      w.nameEn = w.nameEn ? String(w.nameEn) : ((hasLatin(w.name) && !hasDevanagari(w.name)) ? w.name : transliterateName(w.name, 'en'));
+      if (w.nameHiSrc) w.nameHiSrc = String(w.nameHiSrc);
       w.pin = String(w.pin || '');
       w.rate = toSafeNum(w.rate);
       w.defaultBhada = toSafeNum(w.defaultBhada);
@@ -2438,7 +2697,7 @@
         syncUrl: DEFAULT_SYNC_URL,
         workers: [
           {
-            id: 'w1', name: 'राजू', pin: '1111', rate: 600, defaultBhada: 30, color: 'gold', logo: 'furnishing',
+            id: 'w1', name: 'राजू', nameHi: 'राजू', nameEn: 'Raju', pin: '1111', rate: 600, defaultBhada: 30, color: 'gold', logo: 'furnishing',
             attendance: s1.attendance, pendingAttendance: {}, dailyBhada: s1.dailyBhada,
             aadhaar: { front: null, back: null, history: [] },
             extras: {
@@ -2451,7 +2710,7 @@
             ]
           },
           {
-            id: 'w2', name: 'सुनील', pin: '2222', rate: 550, defaultBhada: 20, color: 'teal', logo: 'painting',
+            id: 'w2', name: 'सुनील', nameHi: 'सुनील', nameEn: 'Sunil', pin: '2222', rate: 550, defaultBhada: 20, color: 'teal', logo: 'painting',
             attendance: s2.attendance, pendingAttendance: {}, dailyBhada: s2.dailyBhada,
             aadhaar: { front: null, back: null, history: [] },
             extras: {
@@ -2463,7 +2722,7 @@
             ]
           },
           {
-            id: 'w3', name: 'अमित', pin: '3333', rate: 650, defaultBhada: 25, color: 'rose', logo: 'plumbing',
+            id: 'w3', name: 'अमित', nameHi: 'अमित', nameEn: 'Amit', pin: '3333', rate: 650, defaultBhada: 25, color: 'rose', logo: 'plumbing',
             attendance: s3.attendance, pendingAttendance: {}, dailyBhada: s3.dailyBhada,
             aadhaar: { front: null, back: null, history: [] },
             extras: {
@@ -2475,7 +2734,7 @@
             ]
           },
           {
-            id: 'w4', name: 'विकास', pin: '4444', rate: 700, defaultBhada: 40, color: 'emerald', logo: 'electrics',
+            id: 'w4', name: 'विकास', nameHi: 'विकास', nameEn: 'Vikas', pin: '4444', rate: 700, defaultBhada: 40, color: 'emerald', logo: 'electrics',
             attendance: s4.attendance, pendingAttendance: {}, dailyBhada: s4.dailyBhada,
             aadhaar: { front: null, back: null, history: [] },
             extras: {
@@ -2621,6 +2880,7 @@
             db.theme = keepTheme;
             db.syncUrl = keepUrl;
             saveLocalOnly();
+            enhanceAllWorkerNames();
             render(false);
           }
         }
@@ -2850,13 +3110,13 @@
         left = `
           <button class="icon-btn" onclick="VC.goHome()" aria-label="Back">${ico('back', 20)}</button>
           ${brandLogoSVG(30)}
-          <span class="top-title">${w ? esc(w.name) : esc(compLabel)}</span>
+          <span class="top-title">${w ? esc(getWorkerName(w)) : esc(compLabel)}</span>
         `;
       } else if (ui.screen === 'card' && ui.role === 'worker') {
         const w = getWorker(ui.workerId);
         left = `
           ${brandLogoSVG(32)}
-          <span class="top-title">${w ? esc(w.name) : esc(compLabel)}</span>
+          <span class="top-title">${w ? esc(getWorkerName(w)) : esc(compLabel)}</span>
         `;
       } else {
         left = `
@@ -3077,7 +3337,7 @@
                   ${pCount > 0 ? `<span class="pending-dot-badge">${ico('bell', 11, 2.5)}${pCount}</span>` : ''}
                   <span class="today-badge ${tMeta ? tMeta.cls : 'st-none'}">${tMeta ? tMeta.label : '—'}</span>
                 </div>
-                <div class="person-name">${esc(w.name)}</div>
+                <div class="person-name">${esc(getWorkerName(w))}</div>
                 <div class="person-bal ${bal < 0 ? 'neg' : ''}">₹${fmt(bal)}</div>
               </div>
             `;
@@ -3245,7 +3505,7 @@
             ${getVishLogoSVG(42)} <span style="font-size:14px;">${esc(compLabel)}</span>
           </div>
           <div class="id-big-logo">${ico(w.logo, 46, 2.2)}</div>
-          <div class="id-name">${esc(w.name)}</div>
+          <div class="id-name">${esc(getWorkerName(w))}</div>
           <div class="id-chips">
             <span class="id-chip">#${cardNo}</span>
             <span class="id-chip">${ico('tag', 14)} ${t('rate')}: ₹${fmt(w.rate)}</span>
@@ -3767,7 +4027,7 @@
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(w.name, W - 34, 68, 300);
+      ctx.fillText(getWorkerName(w), W - 34, 68, 300);
 
       ctx.fillStyle = '#e6c76b';
       ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -4211,7 +4471,7 @@
             ${groups.map(g => `
               <div class="appr-group">
                 <div style="font-size:15px;font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
-                  ${ico(g.w.logo, 18)} <span>${esc(g.w.name)}</span>
+                  ${ico(g.w.logo, 18)} <span>${esc(getWorkerName(g.w))}</span>
                 </div>
                 ${g.dates.map(ymd => {
                   const pVal = extractPendingVal(g.w.pendingAttendance[ymd]);
@@ -4349,7 +4609,7 @@
           : hist.map(item => {
               const sideLbl = item.side === 'back' ? t('aadhaarBack') : t('aadhaarFront');
               return `
-                <div class="aadhaar-hist-item" onclick="VC.openLightbox('${esc(item.url)}','${esc(w.name + ' - ' + sideLbl)}')">
+                <div class="aadhaar-hist-item" onclick="VC.openLightbox('${esc(item.url)}','${esc(getWorkerName(w) + ' - ' + sideLbl)}')">
                   <img class="aadhaar-hist-thumb" src="${esc(item.url)}" alt="${esc(sideLbl)}" />
                   <div style="min-width:0;flex:1;">
                     <div style="font-size:13px;font-weight:900;color:var(--text-main);">${esc(sideLbl)} • ${esc(item.by || 'Worker')}</div>
@@ -4364,7 +4624,7 @@
           <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
               <div class="sheet-head">
-                <div class="sheet-title">${ico('history', 20)} ${esc(w.name)} — ${t('aadhaarHistory')}</div>
+                <div class="sheet-title">${ico('history', 20)} ${esc(getWorkerName(w))} — ${t('aadhaarHistory')}</div>
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
               ${listHtml}
@@ -4392,7 +4652,7 @@
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
               <div class="sheet-head">
-                <div class="sheet-title">${ico('camera', 20)} ${esc(w.name)}</div>
+                <div class="sheet-title">${ico('camera', 20)} ${esc(getWorkerName(w))}</div>
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
               <img src="${dataUrl}" class="slip-preview-img" alt="Attendance Slip" />
@@ -4745,21 +5005,26 @@
         const w = workerId ? getWorker(workerId) : null;
         modalColor = (w && THEMES[w.color]) ? w.color : 'gold';
         modalLogo = (w && WORKER_LOGOS[w.logo]) ? w.logo : 'furnishing';
+        const initHi = w ? getWorkerName(w, 'hi') : '';
+        const initEn = w ? getWorkerName(w, 'en') : '';
 
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
               <div class="sheet-head">
-                <div class="sheet-title">${ico('user', 22)} ${w ? esc(w.name) + ' — ' + t('edit') : t('addNew')}</div>
+                <div class="sheet-title">${ico('user', 22)} ${w ? esc(getWorkerName(w)) + ' — ' + t('edit') : t('addNew')}</div>
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
 
               <div id="wm-err" class="inline-err"></div>
 
               <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('name')}</div>
-              <div class="input-wrap" style="margin-bottom:10px;">
+              <div class="input-wrap" style="margin-bottom:6px;">
                 ${ico('user', 20)}
-                <input type="text" id="wm-name" value="${w ? esc(w.name) : ''}" placeholder="${t('name')}" />
+                <input type="text" id="wm-name" value="${w ? esc(w.name) : ''}" placeholder="${t('name')}" oninput="VC.onWorkerNameInput(this.value)" />
+              </div>
+              <div id="wm-name-preview" style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:10px;padding:0 4px;min-height:16px;">
+                ${w ? `हिं: ${esc(initHi)} &nbsp;•&nbsp; EN: ${esc(initEn)}` : ''}
               </div>
 
               <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('newPin')}</div>
@@ -4828,6 +5093,33 @@
         `;
       },
 
+      onWorkerNameInput: function (val) {
+        const s = String(val || '').trim();
+        const prev = document.getElementById('wm-name-preview');
+        if (!prev) return;
+        if (!s) { prev.innerHTML = ''; return; }
+        const hi = hasDevanagari(s) ? s : transliterateName(s, 'hi');
+        const en = (hasLatin(s) && !hasDevanagari(s)) ? s : transliterateName(s, 'en');
+        prev.innerHTML = `हिं: ${esc(hi)} &nbsp;•&nbsp; EN: ${esc(en)}`;
+        prev.dataset.hi = hi;
+        prev.dataset.en = en;
+        prev.dataset.src = s;
+        clearTimeout(window._vcNameTransTimer);
+        if (hasLatin(s)) {
+          window._vcNameTransTimer = setTimeout(() => {
+            fetchGoogleHindiTranslit(s).then(gHi => {
+              const p2 = document.getElementById('wm-name-preview');
+              if (!p2 || p2.dataset.src !== s) return;
+              if (gHi && hasDevanagari(gHi)) {
+                p2.dataset.hi = gHi;
+                p2.dataset.hiSrc = s;
+                p2.innerHTML = `हिं: ${esc(gHi)} &nbsp;•&nbsp; EN: ${esc(en)}`;
+              }
+            });
+          }, 320);
+        }
+      },
+
       genPin: function () {
         const el = document.getElementById('wm-pin');
         if (el) el.value = generateUnusedPin();
@@ -4871,10 +5163,25 @@
           return;
         }
 
+        const prevEl = document.getElementById('wm-name-preview');
+        const previewHi = (prevEl && prevEl.dataset.src === name && prevEl.dataset.hi) ? prevEl.dataset.hi : '';
+        const previewHiSrc = (prevEl && prevEl.dataset.src === name && prevEl.dataset.hiSrc) ? prevEl.dataset.hiSrc : '';
+        const previewEn = (prevEl && prevEl.dataset.src === name && prevEl.dataset.en) ? prevEl.dataset.en : '';
+
+        let savedWorker = null;
         if (workerId) {
           const w = getWorker(workerId);
           if (w) {
+            const nameChanged = w.name !== name;
             w.name = name;
+            if (nameChanged || !w.nameHi) {
+              w.nameHi = previewHi || (hasDevanagari(name) ? name : transliterateName(name, 'hi'));
+              if (previewHiSrc) w.nameHiSrc = previewHiSrc;
+              else if (nameChanged) delete w.nameHiSrc;
+            }
+            if (nameChanged || !w.nameEn) {
+              w.nameEn = previewEn || ((hasLatin(name) && !hasDevanagari(name)) ? name : transliterateName(name, 'en'));
+            }
             w.pin = pin;
             w.rate = rate;
             w.defaultBhada = defaultBhada;
@@ -4890,11 +5197,14 @@
                 }
               });
             }
+            savedWorker = w;
           }
         } else {
-          db.workers.push({
+          savedWorker = {
             id: 'w_' + Date.now(),
             name: name,
+            nameHi: previewHi || (hasDevanagari(name) ? name : transliterateName(name, 'hi')),
+            nameEn: previewEn || ((hasLatin(name) && !hasDevanagari(name)) ? name : transliterateName(name, 'en')),
             pin: pin,
             rate: rate,
             defaultBhada: defaultBhada,
@@ -4906,9 +5216,12 @@
             aadhaar: { front: null, back: null, history: [] },
             extras: {},
             advances: []
-          });
+          };
+          if (previewHiSrc) savedWorker.nameHiSrc = previewHiSrc;
+          db.workers.push(savedWorker);
         }
         saveDB(true);
+        if (savedWorker) enhanceWorkerNamesInBg(savedWorker, true);
         closeModal();
         render(false);
         toast(t('saved'));
@@ -4999,6 +5312,7 @@
         navigator.serviceWorker.register('./sw.js').catch(function () {});
       }
       render(false);
+      enhanceAllWorkerNames();
       syncFromSheet(false);
     });
   })();
