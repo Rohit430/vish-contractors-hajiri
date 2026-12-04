@@ -2093,7 +2093,8 @@
         iosInstallTitle: 'iPhone / iPad में इंस्टॉल करें',
         iosInstallDesc: 'नीचे Share बटन दबाएं और "Add to Home Screen" चुनें।',
         logoUrlLabel: 'लोगो लिंक (Google Drive)',
-        uploadLogo: 'नया लोगो अपलोड करें'
+        uploadLogo: 'नया लोगो अपलोड करें',
+        applyBhadaMonth: 'इस महीने के पिछले हाज़िर दिनों का भाड़ा भी अपडेट करें'
       },
       en: {
         company: 'Vish Contractors',
@@ -2187,7 +2188,8 @@
         iosInstallTitle: 'Install on iPhone / iPad',
         iosInstallDesc: 'Tap the Share button at the bottom and choose "Add to Home Screen".',
         logoUrlLabel: 'Logo URL (Google Drive)',
-        uploadLogo: 'Upload New Logo'
+        uploadLogo: 'Upload New Logo',
+        applyBhadaMonth: 'Also update daily bhada on marked days this month'
       }
     };
 
@@ -2914,6 +2916,11 @@
       bar.innerHTML = `
         <div class="top-left">${left}</div>
         <div class="top-right">
+          ${ui.screen === 'card' && isOwner && ui.workerId ? `
+            <button class="icon-btn" style="color:var(--gold);border-color:var(--gold);background:var(--gold-soft);" onclick="VC.openWorkerModal('${esc(ui.workerId)}')" aria-label="Edit Worker" title="${t('edit')}">
+              ${ico('edit', 18)}
+            </button>
+          ` : ''}
           <div class="menu-wrap">
             <button class="icon-btn" onclick="VC.toggleMenu()" aria-label="Menu" aria-expanded="${ui.menuOpen ? 'true' : 'false'}">
               ${ico('moreVert', 22)}
@@ -3481,7 +3488,10 @@
               <div class="hisab-ico" style="background:rgba(139,92,246,0.16);color:#8b5cf6;">${ico('tag', 20)}</div>
               <span class="hisab-lbl">${t('rate')}</span>
             </div>
-            <div class="hisab-right">₹${fmt(st.rate)}</div>
+            <div class="hisab-right">
+              <span>₹${fmt(st.rate)}</span>
+              ${isOwner ? `<button class="mini-edit-btn" onclick="VC.openWorkerModal('${esc(w.id)}')" aria-label="Edit Rate">${ico('edit', 15)}</button>` : ''}
+            </div>
           </div>
 
           <div class="hisab-row">
@@ -4731,6 +4741,7 @@
       },
 
       openWorkerModal: function (workerId) {
+        if (ui.role !== 'owner') return;
         const w = workerId ? getWorker(workerId) : null;
         modalColor = (w && THEMES[w.color]) ? w.color : 'gold';
         modalLogo = (w && WORKER_LOGOS[w.logo]) ? w.logo : 'furnishing';
@@ -4739,17 +4750,19 @@
           <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
               <div class="sheet-head">
-                <div class="sheet-title">${ico('user', 22)} ${w ? t('edit') : t('addNew')}</div>
+                <div class="sheet-title">${ico('user', 22)} ${w ? esc(w.name) + ' — ' + t('edit') : t('addNew')}</div>
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
 
               <div id="wm-err" class="inline-err"></div>
 
+              <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('name')}</div>
               <div class="input-wrap" style="margin-bottom:10px;">
                 ${ico('user', 20)}
                 <input type="text" id="wm-name" value="${w ? esc(w.name) : ''}" placeholder="${t('name')}" />
               </div>
 
+              <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('newPin')}</div>
               <div style="display:flex;gap:8px;margin-bottom:10px;">
                 <div class="input-wrap" style="flex:1;">
                   ${ico('key', 20)}
@@ -4760,16 +4773,29 @@
                 </button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-                <div class="input-wrap">
-                  ${ico('rupee', 18)}
-                  <input type="number" id="wm-rate" inputmode="numeric" value="${w ? toSafeNum(w.rate) : 600}" placeholder="${t('rate')}" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('rate')} (₹)</div>
+                  <div class="input-wrap">
+                    ${ico('rupee', 18)}
+                    <input type="number" id="wm-rate" inputmode="numeric" value="${w ? toSafeNum(w.rate) : 600}" placeholder="${t('rate')}" />
+                  </div>
                 </div>
-                <div class="input-wrap">
-                  ${ico('bus', 18)}
-                  <input type="number" id="wm-bhada" inputmode="numeric" value="${w ? toSafeNum(w.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('dailyBhada')} (₹)</div>
+                  <div class="input-wrap">
+                    ${ico('bus', 18)}
+                    <input type="number" id="wm-bhada" inputmode="numeric" value="${w ? toSafeNum(w.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
+                  </div>
                 </div>
               </div>
+
+              ${w ? `
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--text-sub);background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px;padding:9px 12px;margin-bottom:12px;cursor:pointer;">
+                  <input type="checkbox" id="wm-apply-bhada" style="width:18px;height:18px;accent-color:var(--gold);" />
+                  <span>${t('applyBhadaMonth')}</span>
+                </label>
+              ` : ''}
 
               <div style="font-size:12px;font-weight:800;color:var(--text-sub);">${t('color')}</div>
               <div class="pick-grid" style="margin-bottom:14px;">
@@ -4787,9 +4813,16 @@
                 `).join('')}
               </div>
 
-              <button class="btn-primary" onclick="VC.saveWorker('${w ? esc(w.id) : ''}')">
-                ${ico('check', 22)} <span>${t('save')}</span>
-              </button>
+              <div style="display:flex;gap:10px;">
+                <button class="btn-primary" style="flex:1;" onclick="VC.saveWorker('${w ? esc(w.id) : ''}')">
+                  ${ico('check', 22)} <span>${t('save')}</span>
+                </button>
+                ${w ? `
+                  <button type="button" class="btn-soft" style="min-height:50px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(w.id)}')" aria-label="Delete">
+                    ${ico('trash', 20)}
+                  </button>
+                ` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -4813,10 +4846,13 @@
       },
 
       saveWorker: function (workerId) {
+        if (ui.role !== 'owner') return;
         const name = (document.getElementById('wm-name').value || '').trim();
         const pin = (document.getElementById('wm-pin').value || '').trim();
         const rate = Math.max(0, toSafeNum(document.getElementById('wm-rate').value));
         const defaultBhada = Math.max(0, toSafeNum(document.getElementById('wm-bhada').value));
+        const applyBhadaEl = document.getElementById('wm-apply-bhada');
+        const applyBhadaMonth = !!(applyBhadaEl && applyBhadaEl.checked);
         const errEl = document.getElementById('wm-err');
 
         if (!name) {
@@ -4844,6 +4880,16 @@
             w.defaultBhada = defaultBhada;
             w.color = modalColor;
             w.logo = modalLogo;
+            if (applyBhadaMonth && w.attendance) {
+              if (!w.dailyBhada) w.dailyBhada = {};
+              const todayNow = getTodayMidnight();
+              const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+              Object.keys(w.attendance).forEach(ymd => {
+                if (ymd.startsWith(curYM) && w.attendance[ymd] && w.attendance[ymd] !== 'X') {
+                  w.dailyBhada[ymd] = defaultBhada;
+                }
+              });
+            }
           }
         } else {
           db.workers.push({
