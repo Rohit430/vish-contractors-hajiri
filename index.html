@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-01" />
+  <meta name="app-build" content="2026-12-07-02" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -1858,6 +1858,7 @@
     const DEFAULT_CUSTOM_LOGO = 'icons/logo.png';
     const BROKEN_PRIVATE_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
     const STORAGE_KEY = 'vish_contractors_hajiri_v2';
+    const BACKUP_RING_KEY = 'vc_hajiri_backups_v1';
     const PENDING_PUSH_KEY = 'vc_pending_push_v1';
     const SESSION_KEY = 'vc_active_session_v1';
     const APP_BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
@@ -2107,7 +2108,10 @@
         logoUrlLabel: 'लोगो लिंक (Google Drive)',
         uploadLogo: 'नया लोगो अपलोड करें',
         applyBhadaMonth: 'इस महीने के पिछले हाज़िर दिनों का भाड़ा भी अपडेट करें',
-        updatingApp: 'नया अपडेट मिला, रीफ़्रेश हो रहा है...'
+        updatingApp: 'नया अपडेट मिला, रीफ़्रेश हो रहा है...',
+        backupsTitle: '2-स्टेज डेटाबेस बैकअप (3 वर्ज़न)',
+        restoreBtn: 'वापस लाएं',
+        backupRestored: 'बैकअप वापस लोड हो गया!'
       },
       en: {
         company: 'Vish Contractors',
@@ -2203,7 +2207,10 @@
         logoUrlLabel: 'Logo URL (Google Drive)',
         uploadLogo: 'Upload New Logo',
         applyBhadaMonth: 'Also update daily bhada on marked days this month',
-        updatingApp: 'New update found, refreshing...'
+        updatingApp: 'New update found, refreshing...',
+        backupsTitle: '2-Stage DB Backups (3 Versions)',
+        restoreBtn: 'Restore',
+        backupRestored: 'Backup restored!'
       }
     };
 
@@ -2980,6 +2987,131 @@
       setTimeout(() => { window.location.reload(); }, 550);
     }
 
+    let _hjServerBackups = null;
+
+    function readBackupRing() {
+      try {
+        const raw = window.localStorage.getItem(BACKUP_RING_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (e) {}
+      return { newEdit: null, old: null, oldOld: null };
+    }
+
+    function writeBackupRing(ring) {
+      try { window.localStorage.setItem(BACKUP_RING_KEY, JSON.stringify(ring)); } catch (e) {}
+    }
+
+    function makeBackupEntry(label, snapJson, dbObj) {
+      return {
+        label: label,
+        savedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        workerCount: Array.isArray(dbObj && dbObj.workers) ? dbObj.workers.length : 0,
+        json: snapJson
+      };
+    }
+
+    function recordHajiriBackup(dbObj) {
+      try {
+        const snap = JSON.stringify({
+          companyName: dbObj.companyName || 'Vish Contractors',
+          ownerPin: dbObj.ownerPin || '2368',
+          ownerPhone: dbObj.ownerPhone || '9224263821',
+          customLogo: dbObj.customLogo || '',
+          workers: Array.isArray(dbObj.workers) ? dbObj.workers : []
+        });
+        const ring = readBackupRing();
+        if (ring.newEdit && ring.newEdit.json === snap) return;
+        if (ring.newEdit) {
+          if (ring.old) {
+            ring.oldOld = Object.assign({}, ring.old, { label: 'Old Old' });
+          }
+          ring.old = Object.assign({}, ring.newEdit, { label: 'Old' });
+        }
+        ring.newEdit = makeBackupEntry('New / Edit', snap, dbObj);
+        writeBackupRing(ring);
+      } catch (e) {}
+    }
+
+    function applyRestoredHajiriState(snap) {
+      if (!snap || typeof snap !== 'object') return;
+      const keepLang = db.lang;
+      const keepTheme = db.theme;
+      const keepUrl = db.syncUrl || DEFAULT_SYNC_URL;
+      if (Array.isArray(snap.workers)) {
+        db.workers = snap.workers.map(normalizeWorker);
+      }
+      if (snap.companyName) db.companyName = String(snap.companyName);
+      if (snap.ownerPin) db.ownerPin = String(snap.ownerPin);
+      if (snap.ownerPhone) db.ownerPhone = String(snap.ownerPhone);
+      if ('customLogo' in snap) {
+        const normL = normalizeDriveLogoUrl(snap.customLogo || '');
+        db.customLogo = normL || DEFAULT_CUSTOM_LOGO;
+      }
+      db.lang = keepLang;
+      db.theme = keepTheme;
+      db.syncUrl = keepUrl;
+      ui.authPin = db.ownerPin;
+      saveSession();
+      enhanceAllWorkerNames();
+    }
+
+    async function fetchHajiriServerBackups() {
+      try {
+        const url = getSyncUrl();
+        if (!url) return;
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(url + sep + 'action=backups&_t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.status === 'ok' && data.backups) {
+          _hjServerBackups = data.backups;
+          renderHajiriBackupList();
+        }
+      } catch (e) {}
+    }
+
+    function renderHajiriBackupList() {
+      const box = document.getElementById('hj-backup-list');
+      const hint = document.getElementById('hj-backup-hint');
+      if (!box) return;
+      const ring = readBackupRing();
+      const srv = _hjServerBackups || {};
+      const isHi = db.lang === 'hi';
+      if (hint) {
+        hint.textContent = srv.old
+          ? (isHi ? 'Sheet + लोकल दोनों में 3 वर्ज़न सुरक्षित हैं।' : 'Sheet + local 3-version rotating backups active.')
+          : (isHi ? 'लोकल 3-वर्ज़न बैकअप चालू है (Sheet बैकअप के लिए Code.gs अपडेट करें)।' : 'Local 3-version backups active (redeploy Code.gs for Sheet tabs).');
+      }
+      const slots = [
+        { key: 'newEdit', num: '1', title: isHi ? 'नया / बदलाव (अभी का)' : 'New / Edit (Current)', accent: 'var(--green)', bg: 'var(--green-soft)', bd: 'var(--green-border)' },
+        { key: 'old', num: '2', title: isHi ? 'पुराना (पिछला वर्ज़न)' : 'Old (Previous)', accent: 'var(--gold-dark)', bg: 'var(--gold-soft)', bd: 'var(--gold-border)' },
+        { key: 'oldOld', num: '3', title: isHi ? 'सबसे पुराना (Old Old)' : 'Old Old (2nd Previous)', accent: 'var(--red)', bg: 'var(--red-soft)', bd: 'var(--red-border)' }
+      ];
+      box.innerHTML = slots.map(s => {
+        const l = ring[s.key];
+        const r = srv[s.key];
+        const hasAny = !!(l || (r && r.exists));
+        const when = (r && r.exists && r.summary) ? r.summary : (l ? `${l.savedAt} (${l.workerCount} ${isHi ? 'कारिगर' : 'workers'})` : (isHi ? 'अभी खाली (बदलाव पर बनेगा)' : 'Empty yet (auto-saves on edit)'));
+        const actionHtml = !hasAny
+          ? `<span style="font-size:11px;color:var(--text-muted);">${isHi ? 'खाली' : 'Empty'}</span>`
+          : (s.key === 'newEdit'
+              ? `<span style="font-size:11px;font-weight:800;color:${s.accent};">${isHi ? 'चालू' : 'Current'}</span>`
+              : `<button type="button" class="btn-soft" style="min-height:34px;padding:6px 12px;font-size:12px;color:${s.accent};border-color:${s.bd};" onclick="VC.restoreBackup('${s.key}')">${esc(t('restoreBtn'))}</button>`);
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:${s.bg};border:1px solid ${s.bd};">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12px;font-weight:800;color:${s.accent};">${s.num}. ${esc(s.title)}</div>
+              <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(when)}</div>
+            </div>
+            ${actionHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
     function saveLocalOnly() {
       memoryFallback = db;
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
@@ -2987,6 +3119,7 @@
 
     function saveDB(shouldPushToCloud) {
       syncGen++;
+      recordHajiriBackup(db);
       saveLocalOnly();
       if (shouldPushToCloud !== false) {
         setPendingPushFlag(true);
@@ -3053,6 +3186,7 @@
             db.syncUrl = keepUrl;
             const nextSnap = getDbFingerprint();
             if (nextSnap !== prevSnap) {
+              recordHajiriBackup(db);
               saveLocalOnly();
               enhanceAllWorkerNames();
               // Invalidate active session if worker was deleted or role PIN was changed remotely
@@ -5107,6 +5241,7 @@
       /* ---------------- OWNER SETTINGS & WORKER CRUD ---------------- */
       openOwnerSettings: function () {
         if (ui.role !== 'owner') return;
+        recordHajiriBackup(db);
         const syncText = ui.syncStatus === 'live'
           ? t('syncLive')
           : ui.syncStatus === 'syncing'
@@ -5159,9 +5294,21 @@
               <button class="btn-soft" style="width:100%;color:var(--green);border-color:var(--green-border);" onclick="VC.pushNowFromSettings()">
                 ${ico('upload', 18)} <span>${t('pushNow')}</span>
               </button>
+              <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-soft);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div style="font-size:12px;font-weight:800;color:var(--text-primary);">🛡️ ${esc(t('backupsTitle'))}</div>
+                  <button type="button" class="btn-soft" style="min-height:28px;padding:4px 9px;font-size:11px;" onclick="VC.copyCodeGs()">📋 Code.gs</button>
+                </div>
+                <div id="hj-backup-hint" style="font-size:11px;color:var(--text-muted);margin-bottom:8px;"></div>
+                <div id="hj-backup-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
             </div>
           </div>
         `;
+        setTimeout(() => {
+          renderHajiriBackupList();
+          fetchHajiriServerBackups();
+        }, 0);
       },
 
       saveOwnerSettings: function () {
@@ -5243,6 +5390,67 @@
           saveLocalOnly();
         }
         pushToSheet(true);
+      },
+
+      restoreBackup: async function (slot) {
+        if (ui.role !== 'owner') return;
+        if (slot !== 'old' && slot !== 'oldOld') return;
+        const ring = readBackupRing();
+        const localEntry = ring[slot];
+        const srvEntry = _hjServerBackups && _hjServerBackups[slot];
+        if (!localEntry && !(srvEntry && srvEntry.exists)) return;
+        const msg = db.lang === 'hi'
+          ? 'क्या इस पुराने बैकअप को वापस लाना चाहते हैं? अभी का डेटा "Old" बैकअप में सुरक्षित रहेगा।'
+          : 'Restore this backup? Current live data will automatically shift to "Old" backup.';
+        if (!window.confirm(msg)) return;
+        let restoredFromServer = false;
+        if (srvEntry && srvEntry.exists) {
+          try {
+            const url = getSyncUrl();
+            const res = await fetch(url, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'restore', slot: slot })
+            });
+            const data = await res.json();
+            if (data && data.status === 'ok' && data.state) {
+              applyRestoredHajiriState(data.state);
+              setPendingPushFlag(false);
+              setSyncStatus('live');
+              recordHajiriBackup(db);
+              saveLocalOnly();
+              restoredFromServer = true;
+            }
+          } catch (e) {}
+        }
+        if (!restoredFromServer) {
+          if (!localEntry || !localEntry.json) return;
+          try {
+            const parsed = JSON.parse(localEntry.json);
+            applyRestoredHajiriState(parsed);
+            saveDB(true);
+          } catch (e) { return; }
+        }
+        toast(t('backupRestored'));
+        closeModal();
+        render(false);
+        fetchHajiriServerBackups();
+      },
+
+      copyCodeGs: async function () {
+        if (ui.role !== 'owner') return;
+        try {
+          const res = await fetch('./Code.gs?_t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const codeText = await res.text();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(codeText);
+          }
+          toast(db.lang === 'hi' ? 'Code.gs कॉपी हो गया! Apps Script में पेस्ट करें।' : 'Code.gs copied! Paste into Sheet Apps Script.');
+        } catch (e) {
+          toast(db.lang === 'hi' ? 'Code.gs कॉपी नहीं हो पाया' : 'Could not fetch Code.gs', true);
+        }
       },
 
       openWorkerModal: function (workerId) {

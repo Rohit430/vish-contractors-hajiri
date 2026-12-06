@@ -1,0 +1,277 @@
+/**
+ * Vish Contractors — Hajiri Card Google Sheets & Drive Backend (Code.gs)
+ *
+ * Tabs auto-created: AppData, Backup_Old, Backup_Old_Old
+ * Features:
+ * 1. Stores full app state (workers, companyName, ownerPin, ownerPhone, customLogo, updatedAt)
+ *    chunked safely under Sheets' 50,000-char cell limit + CacheService fast reads
+ * 2. 2-Stage Rotating Backup System (3 versions):
+ *    - AppData        -> Current ("New / Edit")
+ *    - Backup_Old     -> Previous version before latest edit ("Old")
+ *    - Backup_Old_Old -> Version before Old ("Old Old")
+ *    Rotation runs automatically BEFORE AppData is modified (and skips duplicate saves).
+ * 3. Permanent Google Drive uploads for Worker Aadhaar photos & custom Logo (action: 'uploadAadhaar')
+ *
+ * Setup: Extensions -> Apps Script -> Paste this -> Save -> Deploy -> Manage deployments -> Edit -> New version -> Deploy
+ */
+
+var CHUNK_SIZE = 45000;
+var CACHE_KEY_PREFIX = 'vc_hajiri_v2_';
+var CACHE_TTL_SEC = 21600;
+var CACHE_CHUNK_CHARS = 30000;
+var DRIVE_FOLDER_NAME = 'Vish Contractors Aadhaar';
+
+function doGet(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'backups') {
+      return sendJson_({
+        status: 'ok',
+        backups: {
+          newEdit: readBackupMeta_(ss, 'AppData', 'New / Edit'),
+          old: readBackupMeta_(ss, 'Backup_Old', 'Old'),
+          oldOld: readBackupMeta_(ss, 'Backup_Old_Old', 'Old Old')
+        }
+      });
+    }
+
+    var cached = readCache_();
+    if (cached) {
+      return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var raw = readTabJson_(ss, 'AppData');
+    if (!raw) {
+      return sendJson_({ status: 'empty', workers: [] });
+    }
+
+    var parsed = parseJsonSafe_(raw);
+    if (!parsed) {
+      return sendJson_({ status: 'error', message: 'Corrupt AppData JSON' });
+    }
+
+    var canonical = JSON.stringify(parsed);
+    writeCache_(canonical);
+    return ContentService.createTextOutput(canonical).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return sendJson_({ status: 'error', message: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    if (!e || !e.postData || !e.postData.contents) {
+      return sendJson_({ status: 'error', message: 'Empty POST body' });
+    }
+    var body = JSON.parse(e.postData.contents);
+
+    if (body && body.action === 'uploadAadhaar') {
+      return sendJson_(handleDriveUpload_(body));
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (body && body.action === 'restore') {
+      var targetTab = body.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
+      var rawRestore = readTabJson_(ss, targetTab);
+      if (!rawRestore) {
+        return sendJson_({ status: 'error', message: 'Backup tab empty: ' + targetTab });
+      }
+      var restored = parseJsonSafe_(rawRestore);
+      if (!restored) {
+        return sendJson_({ status: 'error', message: 'Corrupt JSON in ' + targetTab });
+      }
+      restored.updatedAt = new Date().toISOString();
+      commitWithBackups_(ss, restored);
+      return sendJson_({ status: 'ok', restored: body.slot, state: restored });
+    }
+
+    var payload = {
+      companyName: body.companyName || 'Vish Contractors',
+      ownerPin: String(body.ownerPin || '2368'),
+      ownerPhone: String(body.ownerPhone || '9224263821'),
+      customLogo: body.customLogo || '',
+      workers: Array.isArray(body.workers) ? body.workers : [],
+      updatedAt: body.updatedAt || new Date().toISOString()
+    };
+
+    commitWithBackups_(ss, payload);
+    return sendJson_({ status: 'ok', updatedAt: payload.updatedAt });
+  } catch (err) {
+    return sendJson_({ status: 'error', message: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+function handleDriveUpload_(body) {
+  var dataUrl = String(body.imageBase64 || '');
+  var m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  var mime = (m && m[1]) || body.mimeType || 'image/jpeg';
+  var b64 = m ? m[2] : dataUrl;
+  var bytes = Utilities.base64Decode(b64);
+  var ext = mime.indexOf('png') !== -1 ? 'png' : (mime.indexOf('webp') !== -1 ? 'webp' : 'jpg');
+  var safeWorker = String(body.workerName || 'Worker').replace(/[^\w\u0900-\u097F-]+/g, '_');
+  var fileName = safeWorker + '_' + String(body.side || 'doc') + '_' + Date.now() + '.' + ext;
+  var blob = Utilities.newBlob(bytes, mime, fileName);
+
+  var folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);
+  var file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var fileId = file.getId();
+
+  return {
+    status: 'ok',
+    fileId: fileId,
+    fileName: fileName,
+    url: 'https://lh3.googleusercontent.com/d/' + fileId,
+    uploadedAt: new Date().toISOString()
+  };
+}
+
+function commitWithBackups_(ss, nextObj) {
+  var cmpNext = JSON.stringify(stripTimestamp_(nextObj));
+  var newJson = JSON.stringify(nextObj);
+  var currentRaw = readTabJson_(ss, 'AppData');
+  var currentSummary = readTabSummary_(ss, 'AppData');
+
+  var currentParsed = parseJsonSafe_(currentRaw);
+  var cmpCur = currentParsed ? JSON.stringify(stripTimestamp_(currentParsed)) : '';
+
+  // Rotate stage backups BEFORE modifying AppData, skipping duplicate states
+  if (currentRaw && cmpCur !== cmpNext) {
+    var oldRaw = readTabJson_(ss, 'Backup_Old');
+    var oldSummary = readTabSummary_(ss, 'Backup_Old');
+    if (oldRaw) {
+      writeTabJson_(ss, 'Backup_Old_Old', oldRaw, oldSummary || buildSummary_('Old Old', parseJsonSafe_(oldRaw)));
+    }
+    writeTabJson_(ss, 'Backup_Old', currentRaw, currentSummary || buildSummary_('Old', currentParsed));
+  }
+
+  writeTabJson_(ss, 'AppData', newJson, buildSummary_('New / Edit', nextObj));
+  writeCache_(newJson);
+}
+
+function stripTimestamp_(obj) {
+  if (!obj) return obj;
+  return {
+    companyName: obj.companyName || '',
+    ownerPin: obj.ownerPin || '',
+    ownerPhone: obj.ownerPhone || '',
+    customLogo: obj.customLogo || '',
+    workers: Array.isArray(obj.workers) ? obj.workers : []
+  };
+}
+
+function readTabJson_(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() === 0) return '';
+  var vals = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues();
+  return vals.map(function(r) { return r[0] || ''; }).join('');
+}
+
+function readTabSummary_(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() === 0) return '';
+  return String(sheet.getRange(1, 2).getValue() || '');
+}
+
+function writeTabJson_(ss, name, jsonStr, summary) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  sheet.clearContents();
+  var chunks = [];
+  for (var i = 0; i < jsonStr.length; i += CHUNK_SIZE) {
+    chunks.push([jsonStr.slice(i, i + CHUNK_SIZE)]);
+  }
+  if (chunks.length > 0) {
+    sheet.getRange(1, 1, chunks.length, 1).setValues(chunks);
+  }
+  if (summary) {
+    sheet.getRange(1, 2).setValue(summary);
+  }
+}
+
+function buildSummary_(tag, obj) {
+  var count = (obj && Array.isArray(obj.workers)) ? obj.workers.length : 0;
+  var ts = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss') + ' IST';
+  return tag + ' | ' + ts + ' | ' + count + ' workers';
+}
+
+function readBackupMeta_(ss, name, label) {
+  var raw = readTabJson_(ss, name);
+  if (!raw) return { exists: false, label: label, summary: 'Empty', workerCount: 0 };
+  var summary = readTabSummary_(ss, name);
+  var parsed = parseJsonSafe_(raw);
+  return {
+    exists: true,
+    label: label,
+    summary: summary || 'Saved',
+    workerCount: (parsed && Array.isArray(parsed.workers)) ? parsed.workers.length : 0
+  };
+}
+
+function parseJsonSafe_(raw) {
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (_) { return null; }
+}
+
+function clearCache_() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var count = Number(cache.get(CACHE_KEY_PREFIX + 'count') || 0);
+    var keys = [CACHE_KEY_PREFIX + 'count'];
+    for (var i = 0; i < Math.max(count, 8); i++) keys.push(CACHE_KEY_PREFIX + i);
+    cache.removeAll(keys);
+  } catch (_) {}
+}
+
+function readCache_() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var count = Number(cache.get(CACHE_KEY_PREFIX + 'count') || 0);
+    if (!count || count < 1) return '';
+    var keys = [];
+    for (var i = 0; i < count; i++) keys.push(CACHE_KEY_PREFIX + i);
+    var map = cache.getAll(keys);
+    var out = '';
+    for (var j = 0; j < count; j++) {
+      if (!map[keys[j]]) return '';
+      out += map[keys[j]];
+    }
+    return out;
+  } catch (_) {
+    return '';
+  }
+}
+
+function writeCache_(jsonStr) {
+  clearCache_();
+  try {
+    var cache = CacheService.getScriptCache();
+    var count = Math.ceil(jsonStr.length / CACHE_CHUNK_CHARS);
+    var entries = {};
+    entries[CACHE_KEY_PREFIX + 'count'] = String(count);
+    for (var i = 0; i < count; i++) {
+      entries[CACHE_KEY_PREFIX + i] = jsonStr.slice(i * CACHE_CHUNK_CHARS, (i + 1) * CACHE_CHUNK_CHARS);
+    }
+    cache.putAll(entries, CACHE_TTL_SEC);
+  } catch (_) {
+    clearCache_();
+  }
+}
+
+function sendJson_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
