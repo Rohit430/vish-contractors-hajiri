@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vc-hajiri-v5';
+const CACHE_NAME = 'vc-hajiri-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,18 +12,18 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -36,16 +36,21 @@ self.addEventListener('fetch', (event) => {
 
   // Network-first for HTML navigations so GitHub Pages updates appear immediately online
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+    const netReq = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-store' }) : req;
     event.respondWith(
-      fetch(req)
+      fetch(netReq)
         .then((res) => {
           if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            const copy1 = res.clone();
+            const copy2 = res.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('./index.html', copy1);
+              cache.put('./', copy2);
+            });
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
     );
     return;
   }

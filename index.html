@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-04-01" />
+  <meta name="app-build" content="2026-12-07-01" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -1237,16 +1237,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
-      padding: 8px 8px;
+      gap: 3px;
+      padding: 8px 6px;
     }
 
     .day-date-col {
-      min-width: 38px;
+      min-width: 34px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .day-num { font-size: 15px; font-weight: 900; line-height: 1.1; }
@@ -1256,13 +1257,16 @@
     .day-btns {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex: 1;
+      min-width: 0;
       justify-content: center;
     }
 
     .h-btn {
-      min-width: 38px;
+      min-width: 34px;
+      flex: 1;
+      max-width: 42px;
       height: 38px;
       border-radius: 10px;
       border: 1.5px solid var(--border-strong);
@@ -1285,9 +1289,10 @@
     .h-btn.act-X { background: #fecaca; color: #991b1b; border-color: #ef4444; }
 
     .bhada-chip {
-      min-width: 48px;
+      min-width: 42px;
+      max-width: 62px;
       height: 34px;
-      padding: 0 5px;
+      padding: 0 4px;
       border-radius: 10px;
       border: 1.5px solid var(--border);
       background: var(--bg-subtle);
@@ -1300,6 +1305,9 @@
       gap: 2px;
       cursor: pointer;
       flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .bhada-chip.has-val {
@@ -1850,8 +1858,9 @@
     const DEFAULT_CUSTOM_LOGO = 'icons/logo.png';
     const BROKEN_PRIVATE_LOGO = 'https://lh3.googleusercontent.com/d/1gx9xSMocksxBrfb4bqd4G_-UCECiIxxD';
     const STORAGE_KEY = 'vish_contractors_hajiri_v2';
+    const PENDING_PUSH_KEY = 'vc_pending_push_v1';
     const SESSION_KEY = 'vc_active_session_v1';
-    const APP_BUILD = '2026-12-04-01';
+    const APP_BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
 
     /* =======================================================================
        2. VISH CONTRACTORS OFFICIAL CIRCULAR LOGO (ORIGINAL IMAGE + FALLBACK), THEMES & ICONS
@@ -2268,8 +2277,16 @@
       }
     }
 
+    function normalizePhone10(num) {
+      let clean = String(num || '').replace(/\D/g, '');
+      if (clean.length > 10 && /^91/.test(clean)) clean = clean.slice(2);
+      if (clean.length > 10 && /^0/.test(clean)) clean = clean.slice(1);
+      if (clean.length > 10) clean = clean.slice(-10);
+      return clean;
+    }
+
     function formatPhoneDisplay(num) {
-      const clean = String(num || '9224263821').replace(/\D/g, '');
+      const clean = normalizePhone10(num || '9224263821');
       if (clean.length === 10) return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
       return clean ? `+91 ${clean}` : '+91 92242 63821';
     }
@@ -2520,14 +2537,17 @@
 
     function enhanceWorkerNamesInBg(w, shouldSaveCloud) {
       if (!w || !w.name || !hasLatin(w.name) || w.nameHiSrc === w.name) return;
-      const key = w.id + '::' + w.name;
+      const origId = w.id;
+      const origName = w.name;
+      const key = origId + '::' + origName;
       if (_translitInFlight[key]) return;
       _translitInFlight[key] = true;
-      fetchGoogleHindiTranslit(w.name).then(hi => {
+      fetchGoogleHindiTranslit(origName).then(hi => {
         delete _translitInFlight[key];
-        if (hi && hasDevanagari(hi) && w.nameHiSrc !== w.name) {
-          w.nameHi = hi;
-          w.nameHiSrc = w.name;
+        const liveW = getWorker(origId);
+        if (liveW && liveW.name === origName && hi && hasDevanagari(hi) && liveW.nameHiSrc !== origName) {
+          liveW.nameHi = hi;
+          liveW.nameHiSrc = origName;
           if (shouldSaveCloud && ui.role === 'owner') saveDB(true);
           else saveLocalOnly();
           if (db.lang === 'hi') render(false);
@@ -2814,14 +2834,23 @@
       hisabScope: 'month',
       hisabYM: toYM(nowInit.getFullYear(), nowInit.getMonth()),
       syncStatus: 'syncing',
-      hasPendingPush: false,
+      hasPendingPush: (function() { try { return window.localStorage.getItem(PENDING_PUSH_KEY) === '1'; } catch (e) { return false; } })(),
       isPushing: false,
+      authPin: '',
       lastSlipDataUrl: '',
       menuOpen: false,
       aadhaarUploading: {},
       installPrompt: null,
       isStandalone: isStandaloneMode()
     };
+
+    function setPendingPushFlag(val) {
+      ui.hasPendingPush = Boolean(val);
+      try {
+        if (val) window.localStorage.setItem(PENDING_PUSH_KEY, '1');
+        else window.localStorage.removeItem(PENDING_PUSH_KEY);
+      } catch (e) {}
+    }
 
     function saveSession() {
       try {
@@ -2833,6 +2862,7 @@
           screen: ui.screen,
           role: ui.role,
           workerId: ui.workerId,
+          authPin: ui.authPin || '',
           page: ui.page,
           hisabScope: ui.hisabScope,
           hisabYM: ui.hisabYM
@@ -2841,6 +2871,7 @@
     }
 
     function clearSession() {
+      ui.authPin = '';
       try { window.sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
     }
 
@@ -2850,10 +2881,18 @@
         if (!raw) return;
         const s = JSON.parse(raw);
         if (!s || !s.role || s.screen === 'login') return;
-        if (s.role === 'worker' && (!s.workerId || !getWorker(s.workerId))) return;
+        if (s.role === 'owner') {
+          if (s.authPin && String(s.authPin) !== String(db.ownerPin)) { clearSession(); return; }
+        } else if (s.role === 'worker') {
+          const wk = getWorker(s.workerId);
+          if (!s.workerId || !wk || (s.authPin && String(s.authPin) !== String(wk.pin))) { clearSession(); return; }
+        } else {
+          return;
+        }
         if (s.screen === 'card' && (!s.workerId || !getWorker(s.workerId))) {
           if (s.role === 'owner') {
             ui.role = 'owner';
+            ui.authPin = s.authPin || db.ownerPin;
             ui.screen = 'home';
           }
           return;
@@ -2861,6 +2900,7 @@
         ui.role = s.role;
         ui.screen = s.screen;
         ui.workerId = s.workerId || null;
+        ui.authPin = s.authPin || (s.role === 'owner' ? db.ownerPin : (getWorker(s.workerId) || {}).pin || '');
         ui.page = (s.page >= 1 && s.page <= 3) ? s.page : 1;
         ui.hisabScope = s.hisabScope === 'all' ? 'all' : 'month';
         if (s.hisabYM) ui.hisabYM = s.hisabYM;
@@ -2894,9 +2934,10 @@
     let _swReg = null;
     let _updateChecking = false;
     let _updatePendingReload = false;
+    let _pendingFreshHtml = null;
 
     async function checkForAppUpdate() {
-      if (_updateChecking || !location.protocol.startsWith('http')) return;
+      if (_updateChecking || !location.protocol.startsWith('http') || !navigator.onLine) return;
       _updateChecking = true;
       try {
         if (_swReg) {
@@ -2908,6 +2949,7 @@
         const m = html.match(/<meta\s+name=["']app-build["']\s+content=["']([^"']+)["']/i);
         const remoteBuild = m ? m[1] : '';
         if (remoteBuild && remoteBuild !== APP_BUILD) {
+          _pendingFreshHtml = html;
           _updatePendingReload = true;
           tryPerformAppReload(html);
         }
@@ -2919,13 +2961,19 @@
 
     async function tryPerformAppReload(freshHtml) {
       if (!_updatePendingReload) return;
+      if (freshHtml) _pendingFreshHtml = freshHtml;
       if (isUserBusyEditing()) return;
       _updatePendingReload = false;
+      const htmlToCache = _pendingFreshHtml;
+      _pendingFreshHtml = null;
       saveSession();
       try {
-        if ('caches' in window && freshHtml) {
+        if ('caches' in window && htmlToCache) {
           const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.open(k).then(c => c.put('./index.html', new Response(freshHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })))));
+          await Promise.all(keys.map(k => caches.open(k).then(c => Promise.all([
+            c.put('./index.html', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })),
+            c.put('./', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
+          ]))));
         }
       } catch (e) {}
       toast(t('updatingApp'));
@@ -2941,7 +2989,7 @@
       syncGen++;
       saveLocalOnly();
       if (shouldPushToCloud !== false) {
-        ui.hasPendingPush = true;
+        setPendingPushFlag(true);
         scheduleCloudPush();
       }
     }
@@ -2956,6 +3004,7 @@
     }
 
     let _syncInFlight = false;
+    let _pushQueued = false;
 
     async function syncFromSheet(showToast, isSilentPoll) {
       const url = getSyncUrl();
@@ -2975,8 +3024,8 @@
         let data = null;
         try { data = JSON.parse(text); } catch (e) { data = null; }
 
-        // Prevent stale GET response from overwriting local edits made while GET was in flight
-        if (syncGen !== startGen || ui.hasPendingPush || ui.isPushing) {
+        // Prevent stale GET response from overwriting local edits or uploads made while GET was in flight
+        if (syncGen !== startGen || ui.hasPendingPush || ui.isPushing || Object.keys(ui.aadhaarUploading || {}).length > 0) {
           setSyncStatus(ui.hasPendingPush ? 'syncing' : 'live');
           return;
         }
@@ -3006,12 +3055,20 @@
             if (nextSnap !== prevSnap) {
               saveLocalOnly();
               enhanceAllWorkerNames();
-              // If current worker was removed or role PIN changed, handle gracefully
-              if (ui.screen === 'card' && !getWorker(ui.workerId)) {
-                if (ui.role === 'owner') { ui.screen = 'home'; ui.workerId = null; }
-                else { ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); }
+              // Invalidate active session if worker was deleted or role PIN was changed remotely
+              if (ui.role === 'owner' && ui.authPin && String(db.ownerPin) !== String(ui.authPin)) {
+                ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
+              } else if (ui.role === 'worker') {
+                const curW = getWorker(ui.workerId);
+                if (!curW || (ui.authPin && String(curW.pin) !== String(ui.authPin))) {
+                  ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
+                }
+              } else if (ui.screen === 'card' && !getWorker(ui.workerId)) {
+                ui.screen = 'home'; ui.workerId = null;
               }
-              render(false);
+              if (!(isSilentPoll && isUserBusyEditing())) {
+                render(false);
+              }
             }
           }
         }
@@ -3034,8 +3091,10 @@
     async function pushToSheet(showToast) {
       const url = getSyncUrl();
       if (!url) { setSyncStatus('offline'); return; }
+      if (ui.isPushing) { _pushQueued = true; return; }
       const pushEpoch = syncGen;
       ui.isPushing = true;
+      _pushQueued = false;
       setSyncStatus('syncing');
       try {
         const payload = {
@@ -3054,7 +3113,7 @@
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         if (syncGen === pushEpoch) {
-          ui.hasPendingPush = false;
+          setPendingPushFlag(false);
         }
         setSyncStatus(ui.hasPendingPush ? 'syncing' : 'live');
         if (showToast) toast(t('pushedToast'));
@@ -3063,6 +3122,10 @@
         if (showToast) toast(t('offlineToast'));
       } finally {
         ui.isPushing = false;
+        if (_pushQueued || (syncGen !== pushEpoch && ui.hasPendingPush && navigator.onLine)) {
+          _pushQueued = false;
+          pushToSheet(false);
+        }
       }
     }
 
@@ -3075,6 +3138,10 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function escAttrJson(s) {
+      return esc(JSON.stringify(String(s == null ? '' : s)));
     }
 
     function applyTheme() {
@@ -3125,8 +3192,12 @@
     }
 
     function generateUnusedPin() {
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 300; i++) {
         const c = String(Math.floor(1000 + Math.random() * 9000));
+        if (!isPinDuplicate(c, null)) return c;
+      }
+      for (let n = 1000; n <= 9999; n++) {
+        const c = String(n);
         if (!isPinDuplicate(c, null)) return c;
       }
       return '9999';
@@ -3177,9 +3248,19 @@
       });
 
       const bhadaMap = w.dailyBhada || {};
-      Object.keys(bhadaMap).forEach(ymd => {
+      const allBhadaDays = new Set(Object.keys(bhadaMap));
+      if (includePendingForWorker && w.pendingAttendance) {
+        Object.keys(w.pendingAttendance).forEach(ymd => allBhadaDays.add(ymd));
+      }
+      allBhadaDays.forEach(ymd => {
         if (scopeYM !== 'ALL' && !ymd.startsWith(scopeYM)) return;
-        const bVal = toSafeNum(bhadaMap[ymd]);
+        let bVal = toSafeNum(bhadaMap[ymd]);
+        if (includePendingForWorker && w.pendingAttendance && ymd in w.pendingAttendance) {
+          const pVal = extractPendingVal(w.pendingAttendance[ymd]);
+          if (pVal !== null) {
+            bVal = (pVal === '' || pVal === 'X') ? 0 : (bVal > 0 ? bVal : toSafeNum(w.defaultBhada));
+          }
+        }
         if (bVal > 0) dailyBhada += bVal;
       });
 
@@ -3372,6 +3453,7 @@
       const todayNow = getTodayMidnight();
       if (code === db.ownerPin) {
         ui.role = 'owner';
+        ui.authPin = code;
         ui.screen = 'home';
         ui.pinInput = '';
         ui.pinError = false;
@@ -3383,6 +3465,7 @@
       const w = db.workers.find(x => x.pin === code);
       if (w) {
         ui.role = 'worker';
+        ui.authPin = code;
         ui.workerId = w.id;
         ui.page = 1;
         ui.monthsLoaded = 4;
@@ -3410,6 +3493,7 @@
        9. OWNER DASHBOARD (GPAY 3-COLUMN PEOPLE GRID + PENDING APPROVALS)
        ======================================================================= */
     function renderHome() {
+      if (ui.role !== 'owner') { VC.logout(); return; }
       const main = document.getElementById('main-area');
       if (!main) return;
       const prevMainY = main.scrollTop;
@@ -3597,7 +3681,7 @@
       if (uploading) {
         thumbInner = `<div class="aadhaar-spinner"></div><span style="font-size:10px;font-weight:800;">${t('aadhaarUploading')}</span>`;
       } else if (item && item.url) {
-        thumbInner = `<img class="aadhaar-thumb" src="${esc(item.url)}" alt="${esc(label)}" onclick="VC.openLightbox('${esc(item.url)}','${esc(label)}')" />`;
+        thumbInner = `<img class="aadhaar-thumb" src="${esc(item.url)}" alt="${esc(label)}" onclick="VC.openLightbox(${escAttrJson(item.url)}, ${escAttrJson(label)})" />`;
       } else {
         thumbInner = `
           <div onclick="document.getElementById('${esc(inputId)}').click()" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;justify-content:center;">
@@ -3630,7 +3714,7 @@
       const st = calcStats(w, 'ALL', !isOwner);
       const cardNo = db.workers.findIndex(x => x.id === w.id) + 1;
       const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
-      const phoneClean = String(db.ownerPhone || '9224263821').replace(/\D/g, '');
+      const phoneClean = normalizePhone10(db.ownerPhone || '9224263821') || '9224263821';
       const histCount = (w.aadhaar && Array.isArray(w.aadhaar.history)) ? w.aadhaar.history.length : 0;
 
       return `
@@ -3740,7 +3824,13 @@
           const todayFlag = isTodayDate(m.y, m.m0, d);
           const wd = wdArr[new Date(m.y, m.m0, d).getDay()];
           const curSt = attMap[ymd] || '';
-          const bhada = toSafeNum(w.dailyBhada && w.dailyBhada[ymd]);
+          let bhada = toSafeNum(w.dailyBhada && w.dailyBhada[ymd]);
+          if (!isOwner && w.pendingAttendance && ymd in w.pendingAttendance) {
+            const pVal = extractPendingVal(w.pendingAttendance[ymd]);
+            if (pVal !== null) {
+              bhada = (pVal === '' || pVal === 'X') ? 0 : (bhada > 0 ? bhada : toSafeNum(w.defaultBhada));
+            }
+          }
           const pendingEntry = isOwner && w.pendingAttendance ? w.pendingAttendance[ymd] : null;
           const pendingVal = extractPendingVal(pendingEntry);
 
@@ -3990,12 +4080,12 @@
     function loadLogoImageForCanvas(url) {
       return new Promise((resolve) => {
         if (!url) { resolve(null); return; }
-        if (url in _logoCanvasCache) { resolve(_logoCanvasCache[url]); return; }
+        if (_logoCanvasCache[url]) { resolve(_logoCanvasCache[url]); return; }
         let settled = false;
         const img = new Image();
         if (!url.startsWith('data:')) img.crossOrigin = 'anonymous';
         const timer = setTimeout(() => {
-          if (!settled) { settled = true; _logoCanvasCache[url] = null; resolve(null); }
+          if (!settled) { settled = true; resolve(null); }
         }, 1200);
         img.onload = () => {
           if (!settled) {
@@ -4009,7 +4099,6 @@
           if (!settled) {
             settled = true;
             clearTimeout(timer);
-            _logoCanvasCache[url] = null;
             resolve(null);
           }
         };
@@ -4017,7 +4106,7 @@
       });
     }
 
-    async function generateSlipCanvas(w) {
+    async function generateSlipCanvas(w, skipLogoImage) {
       const isOwner = ui.role === 'owner';
       const isAll = ui.hisabScope === 'all';
       const scope = isAll ? 'ALL' : ui.hisabYM;
@@ -4073,9 +4162,9 @@
 
       // Official circular Vish Contractors logo on 2x Canvas (Drive / local logo.png with fallback)
       const cx = 68, cy = 74, r = 36;
-      const effUrl = getEffectiveLogoUrl();
-      let logoImg = await loadLogoImageForCanvas(effUrl);
-      if (!logoImg && effUrl !== DEFAULT_CUSTOM_LOGO) {
+      const effUrl = skipLogoImage ? '' : getEffectiveLogoUrl();
+      let logoImg = skipLogoImage ? null : await loadLogoImageForCanvas(effUrl);
+      if (!skipLogoImage && !logoImg && effUrl !== DEFAULT_CUSTOM_LOGO) {
         logoImg = await loadLogoImageForCanvas(DEFAULT_CUSTOM_LOGO);
       }
       let drewLogoImg = false;
@@ -4398,6 +4487,7 @@
       },
 
       goHome: function () {
+        if (ui.role !== 'owner') { VC.logout(); return; }
         ui.screen = 'home';
         ui.workerId = null;
         ui.menuOpen = false;
@@ -4406,6 +4496,7 @@
       },
 
       openWorker: function (id) {
+        if (ui.role !== 'owner') return;
         if (!getWorker(id)) return;
         const todayNow = getTodayMidnight();
         ui.workerId = id;
@@ -4420,11 +4511,13 @@
       },
 
       switchPage: function (target) {
-        if (target === ui.page || target < 1 || target > 3) return;
+        if (ui.screen !== 'card' || target === ui.page || target < 1 || target > 3) return;
         haptic(8);
+        clearTimeout(window._vcPageSwitchTimer);
         ui.flipClass = target > ui.page ? 'flip-left' : 'flip-right';
         renderCard(false);
-        setTimeout(() => {
+        window._vcPageSwitchTimer = setTimeout(() => {
+          if (ui.screen !== 'card') return;
           ui.page = target;
           ui.flipClass = '';
           saveSession();
@@ -4680,10 +4773,12 @@
             if (!result || result.status !== 'ok' || !result.url) {
               throw new Error((result && result.message) || 'Upload error');
             }
-            if (!w.aadhaar || typeof w.aadhaar !== 'object') {
-              w.aadhaar = { front: null, back: null, history: [] };
+            const liveW = getWorker(workerId);
+            if (!liveW) throw new Error('Worker removed');
+            if (!liveW.aadhaar || typeof liveW.aadhaar !== 'object') {
+              liveW.aadhaar = { front: null, back: null, history: [] };
             }
-            if (!Array.isArray(w.aadhaar.history)) w.aadhaar.history = [];
+            if (!Array.isArray(liveW.aadhaar.history)) liveW.aadhaar.history = [];
             const entry = {
               side: side,
               url: result.url,
@@ -4692,8 +4787,8 @@
               uploadedAt: result.uploadedAt || new Date().toISOString(),
               by: ui.role === 'owner' ? 'Owner' : 'Worker'
             };
-            w.aadhaar[side] = entry;
-            w.aadhaar.history.unshift(entry);
+            liveW.aadhaar[side] = entry;
+            liveW.aadhaar.history.unshift(entry);
             saveDB(true);
             toast(t('aadhaarUploaded'));
           } catch (err) {
@@ -4703,13 +4798,13 @@
           } finally {
             delete ui.aadhaarUploading[key];
             if (inputEl) inputEl.value = '';
-            renderCard(false);
+            if (ui.screen === 'card' && ui.workerId === workerId) renderCard(false);
           }
         };
         reader.onerror = function () {
           delete ui.aadhaarUploading[key];
           toast(t('aadhaarFail'), true);
-          renderCard(false);
+          if (ui.screen === 'card' && ui.workerId === workerId) renderCard(false);
         };
         reader.readAsDataURL(file);
       },
@@ -4748,7 +4843,7 @@
           : hist.map(item => {
               const sideLbl = item.side === 'back' ? t('aadhaarBack') : t('aadhaarFront');
               return `
-                <div class="aadhaar-hist-item" onclick="VC.openLightbox('${esc(item.url)}','${esc(getWorkerName(w) + ' - ' + sideLbl)}')">
+                <div class="aadhaar-hist-item" onclick="VC.openLightbox(${escAttrJson(item.url)}, ${escAttrJson(getWorkerName(w) + ' - ' + sideLbl)})">
                   <img class="aadhaar-hist-thumb" src="${esc(item.url)}" alt="${esc(sideLbl)}" />
                   <div style="min-width:0;flex:1;">
                     <div style="font-size:13px;font-weight:900;color:var(--text-main);">${esc(sideLbl)} • ${esc(item.by || 'Worker')}</div>
@@ -4778,12 +4873,10 @@
         if (!w) return;
         let dataUrl = '';
         try {
-          dataUrl = await generateSlipCanvas(w);
+          dataUrl = await generateSlipCanvas(w, false);
         } catch (e) {
-          // If remote logo tainted canvas, retry cleanly with fallback vector logo
-          const prevLogo = db.customLogo;
-          db.customLogo = '';
-          try { dataUrl = await generateSlipCanvas(w); } finally { db.customLogo = prevLogo; }
+          // If remote or local logo image tainted canvas, retry with vector fallback logo
+          dataUrl = await generateSlipCanvas(w, true);
         }
         ui.lastSlipDataUrl = dataUrl;
 
@@ -4822,7 +4915,7 @@
       },
 
       shareSlip: async function (workerId) {
-        if (!ui.lastSlipDataUrl) return;
+        if (!ui.lastSlipDataUrl || !ui.lastSlipDataUrl.startsWith('data:image/')) return;
         const w = getWorker(workerId);
         const workerName = w ? w.name : 'Worker';
         try {
@@ -4861,6 +4954,7 @@
       },
 
       saveDayBhada: function (workerId, ymd, y, m0, d) {
+        if (ui.role !== 'owner') return;
         if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
         const w = getWorker(workerId);
         if (!w) return;
@@ -4892,6 +4986,7 @@
       },
 
       openNumModal: function (workerId, field, title, curVal) {
+        if (ui.role !== 'owner') return;
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
@@ -4912,6 +5007,7 @@
       },
 
       saveNumField: function (workerId, field) {
+        if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
         if (!w) return;
         const m = ensureExtras(w, ui.hisabYM);
@@ -4923,6 +5019,7 @@
       },
 
       openAdvanceModal: function (workerId) {
+        if (ui.role !== 'owner') return;
         modalAdvMode = 'cash';
         const todayNow = getTodayMidnight();
         const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
@@ -4972,6 +5069,7 @@
       },
 
       saveAdvance: function (workerId) {
+        if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
         if (!w) return;
         const todayNow = getTodayMidnight();
@@ -4997,6 +5095,7 @@
       },
 
       delAdvance: function (workerId, advId) {
+        if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
         if (!w || !Array.isArray(w.advances)) return;
         w.advances = w.advances.filter(a => a.id !== advId);
@@ -5066,8 +5165,9 @@
       },
 
       saveOwnerSettings: function () {
+        if (ui.role !== 'owner') return;
         const comp = (document.getElementById('own-comp').value || '').trim() || 'Vish Contractors';
-        const phone = (document.getElementById('own-phone').value || '').trim();
+        const phone = normalizePhone10(document.getElementById('own-phone').value || '') || '9224263821';
         const pin = (document.getElementById('own-pin').value || '').trim();
         const logoUrl = normalizeDriveLogoUrl(document.getElementById('own-logo') ? document.getElementById('own-logo').value : db.customLogo);
         const url = (document.getElementById('own-url').value || '').trim() || DEFAULT_SYNC_URL;
@@ -5086,6 +5186,8 @@
         db.companyName = comp;
         db.ownerPhone = phone;
         db.ownerPin = pin;
+        ui.authPin = pin;
+        saveSession();
         db.customLogo = logoUrl;
         db.syncUrl = url;
         saveDB(true);
@@ -5095,6 +5197,7 @@
       },
 
       uploadLogoToDrive: function (inputEl) {
+        if (ui.role !== 'owner') return;
         const file = inputEl && inputEl.files && inputEl.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -5133,6 +5236,7 @@
       },
 
       pushNowFromSettings: function () {
+        if (ui.role !== 'owner') return;
         const urlEl = document.getElementById('own-url');
         if (urlEl && urlEl.value.trim()) {
           db.syncUrl = urlEl.value.trim();
@@ -5369,6 +5473,7 @@
       },
 
       openDeleteConfirm: function (workerId) {
+        if (ui.role !== 'owner') return;
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
@@ -5387,6 +5492,7 @@
       },
 
       deleteWorker: function (workerId) {
+        if (ui.role !== 'owner') return;
         db.workers = db.workers.filter(w => w.id !== workerId);
         saveDB(true);
         closeModal();
@@ -5420,7 +5526,7 @@
           if (e.key === 'ArrowLeft' && ui.page > 1) { e.preventDefault(); VC.switchPage(ui.page - 1); return; }
         }
       }
-      if (ui.screen !== 'login') return;
+      if (ui.screen !== 'login' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
         VC.pinKey(e.key);
@@ -5449,10 +5555,14 @@
     });
 
     function startLiveSyncLoops() {
-      // Live DB sync every 8 seconds while app is visible
+      // Live DB sync every 8 seconds while app is visible (retry pending push first if needed)
       setInterval(function () {
         if (document.visibilityState === 'visible') {
-          syncFromSheet(false, true);
+          if (ui.hasPendingPush && navigator.onLine && !ui.isPushing) {
+            pushToSheet(false);
+          } else {
+            syncFromSheet(false, true);
+          }
         }
         if (_updatePendingReload) {
           tryPerformAppReload(null);
@@ -5468,13 +5578,27 @@
 
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
-          syncFromSheet(false, true);
+          if (ui.hasPendingPush && navigator.onLine && !ui.isPushing) {
+            pushToSheet(false);
+          } else {
+            syncFromSheet(false, true);
+          }
           checkForAppUpdate();
+        } else if (ui.hasPendingPush && navigator.onLine && !ui.isPushing) {
+          clearTimeout(pushTimer);
+          pushToSheet(false);
+        }
+      });
+
+      window.addEventListener('pagehide', function () {
+        if (ui.hasPendingPush && navigator.onLine && !ui.isPushing) {
+          clearTimeout(pushTimer);
+          pushToSheet(false);
         }
       });
 
       window.addEventListener('focus', function () {
-        syncFromSheet(false, true);
+        if (!ui.hasPendingPush) syncFromSheet(false, true);
       });
 
       window.addEventListener('online', function () {
@@ -5489,9 +5613,10 @@
 
     document.addEventListener('DOMContentLoaded', function () {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const _hadController = !!navigator.serviceWorker.controller;
         let _reloadedForSw = false;
         navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (_reloadedForSw || isUserBusyEditing()) return;
+          if (!_hadController || _reloadedForSw || isUserBusyEditing()) return;
           _reloadedForSw = true;
           saveSession();
           window.location.reload();
@@ -5504,7 +5629,11 @@
       restoreSession();
       render(false);
       enhanceAllWorkerNames();
-      syncFromSheet(false);
+      if (ui.hasPendingPush && navigator.onLine) {
+        pushToSheet(false).then(function () { syncFromSheet(false); });
+      } else {
+        syncFromSheet(false);
+      }
       startLiveSyncLoops();
       setTimeout(checkForAppUpdate, 2500);
     });
