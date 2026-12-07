@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-07" />
+  <meta name="app-build" content="2026-12-07-08" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -2174,7 +2174,10 @@
         accClosedToast: 'खाता बंद हो गया — इतिहास सुरक्षित है!',
         newAccFromOldHint: 'पुराने खाते का नाम और आधार कार्ड जुड़ गए — यह नया खाता ₹0 से शुरू होगा।',
         notifPromptDesc: 'रोज़ शाम हाज़िरी लगाने का रिमाइंडर और नए अपडेट पाने के लिए अलर्ट चालू करें।',
-        laterBtn: 'बाद में'
+        laterBtn: 'बाद में',
+        settlementCardTitle: 'अंतिम हिसाब पर्ची (Settlement)',
+        settlementWhatsAppBtn: 'WhatsApp पर भेजें',
+        settlementProofNote: 'कुल हिसाब पूरा — खाता बंद किया गया।'
       },
       en: {
         company: 'Vish Contractors',
@@ -2294,7 +2297,10 @@
         accClosedToast: 'Account closed — history saved!',
         newAccFromOldHint: 'Details & Aadhaar carried over — this new account starts fresh at ₹0.',
         notifPromptDesc: 'Turn on alerts to receive daily Hajiri reminders and instant updates.',
-        laterBtn: 'Later'
+        laterBtn: 'Later',
+        settlementCardTitle: 'Final Settlement Proof',
+        settlementWhatsAppBtn: 'Send on WhatsApp',
+        settlementProofNote: 'Final account settled & closed.'
       }
     };
 
@@ -3031,7 +3037,7 @@
     let _updateChecking = false;
     let _updatePendingReload = false;
     let _pendingFreshHtml = null;
-    const NOTIF_VAPID_PUBLIC_KEY = '';
+    const NOTIF_VAPID_PUBLIC_KEY = 'BNv4TMQVcWGIA6yGhj1N-C6Ry4ZoTbnj5nHq75HHOpKltqbwDZEvIjqJoYubuCMaKjD_VeHjE2mwBbNueDt_Hv4';
     let _hasHajiriBaseline = false;
 
     function getNotifPermission() {
@@ -4591,9 +4597,9 @@
       });
     }
 
-    async function generateSlipCanvas(w, skipLogoImage) {
+    async function generateSlipCanvas(w, skipLogoImage, forceAllScope) {
       const isOwner = ui.role === 'owner';
-      const isAll = ui.hisabScope === 'all';
+      const isAll = Boolean(forceAllScope) || ui.hisabScope === 'all';
       const scope = isAll ? 'ALL' : ui.hisabYM;
       const st = calcStats(w, scope, !isOwner);
       const attMap = getEffectiveAttendanceMap(w, !isOwner);
@@ -6205,6 +6211,80 @@
         closeModal();
         VC.goHome();
         toast(t('accClosedToast'));
+        VC.openSettlementModal(w.id);
+      },
+
+      openSettlementModal: async function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w) return;
+        let dataUrl = '';
+        try {
+          dataUrl = await generateSlipCanvas(w, false, true);
+        } catch (e) {
+          dataUrl = await generateSlipCanvas(w, true, true);
+        }
+        ui.lastSlipDataUrl = dataUrl;
+        const st = calcStats(w, 'ALL', false);
+        const comp = db.companyName || 'Vish Contractors';
+        const siteLine = w.closeNote ? `\nSite / Note: ${w.closeNote}` : '';
+        const summaryMsg =
+          `*${comp} — Final Settlement*\n` +
+          `Worker: *${getWorkerName(w)}*\n` +
+          `Closed Date: ${w.closedAt || 'Today'}${siteLine}\n` +
+          `Total Hajiri: ${st.hajiri} days\n` +
+          `Total Earned (Wages + Bhada + Extra): ₹${fmt(st.total)}\n` +
+          `Total Paid (Liya): ₹${fmt(st.liya)}\n` +
+          `*Remaining Balance: ₹${fmt(st.bachat)}*` +
+          (st.bachat === 0 ? ' ✅ Settled' : '');
+        window._lastSettlementMsg = summaryMsg;
+
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet" style="max-height:88dvh;overflow-y:auto;">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--green);">✅ ${t('settlementCardTitle')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div style="font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:10px;">
+                ${esc(getWorkerName(w))} • ${t('settlementProofNote')}
+              </div>
+              <img src="${dataUrl}" class="slip-preview-img" alt="Settlement Slip" />
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn-primary" style="background:#16a34a;" onclick="VC.shareSettlementWhatsApp('${esc(w.id)}')">
+                  💬 <span>${t('settlementWhatsAppBtn')}</span>
+                </button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button type="button" class="btn-soft" style="min-height:44px;font-size:12px;" onclick="VC.downloadSlip('${esc(w.id)}')">
+                    ${ico('download', 16)} <span>${t('downloadPhoto')}</span>
+                  </button>
+                  <button type="button" class="btn-soft" style="min-height:44px;font-size:12px;border-color:var(--gold);color:var(--gold);" onclick="VC.shareSlip('${esc(w.id)}')">
+                    ${ico('share', 16)} <span>${t('sharePhoto')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      shareSettlementWhatsApp: async function (workerId) {
+        const msg = window._lastSettlementMsg || '';
+        const w = getWorker(workerId);
+        const workerName = w ? w.name : 'Worker';
+        try {
+          if (ui.lastSlipDataUrl && ui.lastSlipDataUrl.startsWith('data:image/') && navigator.share && navigator.canShare) {
+            const res = await fetch(ui.lastSlipDataUrl);
+            const blob = await res.blob();
+            const file = new File([blob], `Settlement_${workerName}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: `Settlement - ${workerName}`, text: msg });
+              return;
+            }
+          }
+        } catch (e) {}
+        if (ui.lastSlipDataUrl) VC.downloadSlip(workerId);
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
       },
 
       openClosedAccountsModal: function (filterIds) {
@@ -6234,6 +6314,7 @@
                       </div>
                       <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.closeModal();VC.openWorker('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
+                        <button type="button" class="btn-soft" style="min-height:38px;font-size:12px;border-color:var(--green-border);color:var(--green);" onclick="VC.openSettlementModal('${esc(cw.id)}')" title="${t('settlementWhatsAppBtn')}">💬</button>
                         <button type="button" class="btn-primary" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openWorkerModal(null,'${esc(cw.id)}')">🔄 ${t('reopenNew')}</button>
                         <button type="button" class="btn-soft" style="min-height:38px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(cw.id)}')">${ico('trash', 16)}</button>
                       </div>
