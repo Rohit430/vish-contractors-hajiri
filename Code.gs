@@ -20,7 +20,7 @@ var CACHE_KEY_PREFIX = 'vc_hajiri_v2_';
 var CACHE_TTL_SEC = 21600;
 var CACHE_CHUNK_CHARS = 30000;
 var DRIVE_FOLDER_NAME = 'Vish Contractors Aadhaar';
-var PUSH_RELAY_URL = '';
+var PUSH_RELAY_URL = 'https://vish-push-relay.vish-contractors.workers.dev';
 var PUSH_RELAY_SECRET = 'ww20NDHy_7HO7yi9sBeZT_h-1hKAhKCv';
 var NTFY_TOPIC = '';
 
