@@ -103,6 +103,22 @@ function doPost(e) {
       return sendJson_(savePushSub_(ss, body));
     }
 
+    if (body && body.action === 'testPush') {
+      var cfg = getPushConfig_();
+      if (cfg.relaySecret && String(body.secret || '') !== cfg.relaySecret) {
+        return sendJson_({ status: 'error', message: 'Unauthorized' });
+      }
+      var res = dispatchPush_(
+        ss,
+        body.title || 'Vish Contractors — हाज़िरी अलर्ट',
+        body.body || 'नमस्ते! यह टेस्ट नोटिफिकेशन है — हाज़िरी अलर्ट चालू हैं।',
+        '',
+        '',
+        'vc-sample-' + Date.now()
+      );
+      return sendJson_({ status: 'ok', result: res });
+    }
+
     if (body && body.action === 'restore') {
       if (body.slot !== 'old' && body.slot !== 'oldOld') {
         return sendJson_({ status: 'error', message: 'Invalid restore slot' });
@@ -377,9 +393,9 @@ function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
       });
     } catch (_) {}
   }
-  if (!cfg.relayUrl) return;
+  if (!cfg.relayUrl) return { ok: false, error: 'Missing PUSH_RELAY_URL', totalSubs: 0 };
   var sheet = ss.getSheetByName('PushSubs');
-  if (!sheet || sheet.getLastRow() <= 1) return;
+  if (!sheet || sheet.getLastRow() <= 1) return { ok: true, totalSubs: 0, sent: 0 };
   var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
   var subs = [];
   rows.forEach(function(r) {
@@ -391,9 +407,9 @@ function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
       try { subs.push(JSON.parse(r[3])); } catch (_) {}
     }
   });
-  if (subs.length === 0) return;
+  if (subs.length === 0) return { ok: true, totalSubs: 0, sent: 0 };
   try {
-    UrlFetchApp.fetch(cfg.relayUrl, {
+    var resp = UrlFetchApp.fetch(cfg.relayUrl, {
       method: 'post',
       contentType: 'application/json',
       headers: cfg.relaySecret ? { 'X-Relay-Secret': cfg.relaySecret } : {},
@@ -403,7 +419,28 @@ function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
       }),
       muteHttpExceptions: true
     });
-  } catch (_) {}
+    var code = resp.getResponseCode();
+    var text = resp.getContentText();
+    var parsed = null;
+    try { parsed = JSON.parse(text); } catch (_) {}
+    return { ok: code >= 200 && code < 300, totalSubs: subs.length, relayStatus: code, relay: parsed || text };
+  } catch (err) {
+    return { ok: false, totalSubs: subs.length, error: String(err) };
+  }
+}
+
+function sendSampleNotification() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var res = dispatchPush_(
+    ss,
+    'Vish Contractors — हाज़िरी अलर्ट',
+    'नमस्ते! यह टेस्ट नोटिफिकेशन है — हाज़िरी अलर्ट चालू हैं।',
+    '',
+    '',
+    'vc-sample-' + Date.now()
+  );
+  Logger.log(JSON.stringify(res));
+  return res;
 }
 
 function notifyHajiriEvents_(ss, prevObj, nextObj) {
