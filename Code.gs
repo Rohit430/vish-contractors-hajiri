@@ -25,10 +25,16 @@ var PUSH_RELAY_SECRET = '';
 var NTFY_TOPIC = '';
 
 function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
+  if (action !== 'backups') {
+    var cached = readCache_();
+    if (cached) {
+      return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
     if (action === 'backups') {
@@ -42,9 +48,9 @@ function doGet(e) {
       });
     }
 
-    var cached = readCache_();
-    if (cached) {
-      return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    var cachedAfterLock = readCache_();
+    if (cachedAfterLock) {
+      return ContentService.createTextOutput(cachedAfterLock).setMimeType(ContentService.MimeType.JSON);
     }
 
     var raw = readTabJson_(ss, 'AppData');
@@ -68,25 +74,39 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  var lock = LockService.getScriptLock();
+  var body = null;
   try {
-    lock.waitLock(15000);
     if (!e || !e.postData || !e.postData.contents) {
       return sendJson_({ status: 'error', message: 'Empty POST body' });
     }
-    var body = JSON.parse(e.postData.contents);
+    body = JSON.parse(e.postData.contents);
+  } catch (parseErr) {
+    return sendJson_({ status: 'error', message: 'Invalid JSON: ' + parseErr.toString() });
+  }
 
-    if (body && body.action === 'uploadAadhaar') {
+  if (body && body.action === 'uploadAadhaar') {
+    try {
       return sendJson_(handleDriveUpload_(body));
+    } catch (upErr) {
+      return sendJson_({ status: 'error', message: upErr.toString() });
     }
+  }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var prevForNotify = null;
+  var nextForNotify = null;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
 
     if (body && body.action === 'subscribePush') {
       return sendJson_(savePushSub_(ss, body));
     }
 
     if (body && body.action === 'restore') {
+      if (body.slot !== 'old' && body.slot !== 'oldOld') {
+        return sendJson_({ status: 'error', message: 'Invalid restore slot' });
+      }
       var targetTab = body.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
       var rawRestore = readTabJson_(ss, targetTab);
       if (!rawRestore) {
@@ -101,29 +121,41 @@ function doPost(e) {
       return sendJson_({ status: 'ok', restored: body.slot, state: restored });
     }
 
+    if (!body || !Array.isArray(body.workers)) {
+      return sendJson_({ status: 'error', message: 'Missing workers payload' });
+    }
+
     var payload = {
       companyName: body.companyName || 'Vish Contractors',
       ownerPin: String(body.ownerPin || '2368'),
       ownerPhone: String(body.ownerPhone || '9224263821'),
       customLogo: body.customLogo || '',
-      workers: Array.isArray(body.workers) ? body.workers : [],
+      workers: body.workers,
       updatedAt: body.updatedAt || new Date().toISOString()
     };
 
-    commitWithBackups_(ss, payload);
-    return sendJson_({ status: 'ok', updatedAt: payload.updatedAt });
+    prevForNotify = commitWithBackups_(ss, payload);
+    nextForNotify = payload;
   } catch (err) {
     return sendJson_({ status: 'error', message: err.toString() });
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
+
+  if (prevForNotify && nextForNotify) {
+    try { notifyHajiriEvents_(ss, prevForNotify, nextForNotify); } catch (_) {}
+  }
+  return sendJson_({ status: 'ok', updatedAt: nextForNotify.updatedAt });
 }
 
 function handleDriveUpload_(body) {
   var dataUrl = String(body.imageBase64 || '');
   var m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
   var mime = (m && m[1]) || body.mimeType || 'image/jpeg';
-  var b64 = m ? m[2] : dataUrl;
+  var b64 = (m ? m[2] : dataUrl).trim();
+  if (!b64) {
+    return { status: 'error', message: 'Empty image data' };
+  }
   var bytes = Utilities.base64Decode(b64);
   var ext = mime.indexOf('png') !== -1 ? 'png' : (mime.indexOf('webp') !== -1 ? 'webp' : 'jpg');
   var safeWorker = String(body.workerName || 'Worker').replace(/[^\w\u0900-\u097F-]+/g, '_');
@@ -131,7 +163,12 @@ function handleDriveUpload_(body) {
   var blob = Utilities.newBlob(bytes, mime, fileName);
 
   var folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
-  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);
+  var folder = null;
+  while (folders.hasNext()) {
+    var cand = folders.next();
+    if (!cand.isTrashed()) { folder = cand; break; }
+  }
+  if (!folder) folder = DriveApp.createFolder(DRIVE_FOLDER_NAME);
   var file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   var fileId = file.getId();
@@ -149,24 +186,23 @@ function commitWithBackups_(ss, nextObj) {
   var cmpNext = JSON.stringify(stripTimestamp_(nextObj));
   var newJson = JSON.stringify(nextObj);
   var currentRaw = readTabJson_(ss, 'AppData');
-  var currentSummary = readTabSummary_(ss, 'AppData');
 
   var currentParsed = parseJsonSafe_(currentRaw);
   var cmpCur = currentParsed ? JSON.stringify(stripTimestamp_(currentParsed)) : '';
 
-  // Rotate stage backups BEFORE modifying AppData, skipping duplicate states
-  if (currentRaw && cmpCur !== cmpNext) {
+  // Rotate stage backups BEFORE modifying AppData, skipping duplicate or corrupt states
+  if (currentRaw && currentParsed && cmpCur !== cmpNext) {
     var oldRaw = readTabJson_(ss, 'Backup_Old');
-    var oldSummary = readTabSummary_(ss, 'Backup_Old');
-    if (oldRaw) {
-      writeTabJson_(ss, 'Backup_Old_Old', oldRaw, oldSummary || buildSummary_('Old Old', parseJsonSafe_(oldRaw)));
+    var oldParsed = parseJsonSafe_(oldRaw);
+    if (oldRaw && oldParsed) {
+      writeTabJson_(ss, 'Backup_Old_Old', oldRaw, buildSummary_('Old Old', oldParsed));
     }
-    writeTabJson_(ss, 'Backup_Old', currentRaw, currentSummary || buildSummary_('Old', currentParsed));
+    writeTabJson_(ss, 'Backup_Old', currentRaw, buildSummary_('Old', currentParsed));
   }
 
   writeTabJson_(ss, 'AppData', newJson, buildSummary_('New / Edit', nextObj));
   writeCache_(newJson);
-  try { notifyHajiriEvents_(ss, currentParsed, nextObj); } catch (_) {}
+  return currentParsed;
 }
 
 function stripTimestamp_(obj) {
@@ -373,25 +409,23 @@ function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
 function notifyHajiriEvents_(ss, prevObj, nextObj) {
   if (!prevObj || !nextObj || !Array.isArray(nextObj.workers)) return;
   var prevMap = {};
-  (Array.isArray(prevObj.workers) ? prevObj.workers : []).forEach(function(w) { prevMap[w.id] = w; });
+  (Array.isArray(prevObj.workers) ? prevObj.workers : []).forEach(function(w) { if (w && w.id) prevMap[w.id] = w; });
   nextObj.workers.forEach(function(nw) {
-    if (nw && nw.isClosed) return;
+    if (!nw || nw.isClosed) return;
     var pw = prevMap[nw.id];
     if (!pw) return;
     var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
     var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
-    var nAtt = nw.attendance ? Object.keys(nw.attendance).length : 0;
-    var pAtt = pw.attendance ? Object.keys(pw.attendance).length : 0;
     var wName = String(nw.name || nw.nameEn || nw.nameHi || 'Worker');
     if (nPend > pPend) {
       dispatchPush_(ss, 'New Hajiri Approval Request', wName + ' sent attendance for approval.', 'owner', '', 'vc-pend-' + nw.id);
-    } else if (nPend < pPend && nAtt > pAtt) {
-      dispatchPush_(ss, 'हाज़िरी मंज़ूर / Hajiri Approved', wName + ' — आपकी हाज़िरी मंज़ूर हो गई!', 'worker', nw.id, 'vc-appr-' + nw.id);
+    } else if (nPend < pPend) {
+      dispatchPush_(ss, 'हाज़िरी अपडेट / Hajiri Reviewed', wName + ' — आपकी हाज़िरी अपडेट हो गई!', 'worker', nw.id, 'vc-appr-' + nw.id);
     }
     var pAdv = Array.isArray(pw.advances) ? pw.advances.length : 0;
     var nAdv = Array.isArray(nw.advances) ? nw.advances.length : 0;
     if (nAdv > pAdv) {
-      var lastAdv = nw.advances[0] || nw.advances[nw.advances.length - 1];
+      var lastAdv = nw.advances[nw.advances.length - 1];
       var amtText = lastAdv && lastAdv.amount ? ('₹' + lastAdv.amount) : '';
       dispatchPush_(ss, 'नया ₹ लिया दर्ज / Advance Logged', wName + ' ' + amtText, 'worker', nw.id, 'vc-adv-' + nw.id);
     }
@@ -406,7 +440,7 @@ function dailyHajiriReminder() {
   var todayYmd = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
   var missingNames = [];
   parsed.workers.forEach(function(w) {
-    if (w && w.isClosed) return;
+    if (!w || w.isClosed) return;
     var hasAtt = w.attendance && w.attendance[todayYmd];
     var hasPend = w.pendingAttendance && w.pendingAttendance[todayYmd];
     if (!hasAtt && !hasPend) {

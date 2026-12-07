@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-06" />
+  <meta name="app-build" content="2026-12-07-07" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -25,22 +25,28 @@
       --bg-subtle: #f4f1ea;
       --bg-input: #f8f6f0;
       --text-main: #1a1814;
+      --text-primary: #1a1814;
       --text-sub: #5c564b;
+      --text-secondary: #5c564b;
       --text-muted: #9a9284;
       --border: #e5dfd2;
+      --border-soft: #e5dfd2;
       --border-strong: #d1c7b2;
 
       --gold: #b8922e;
       --gold-bright: #d4af37;
       --gold-dark: #8f6e1c;
       --gold-soft: #fbf5e4;
+      --gold-border: #d9be75;
 
       --green: #157347;
       --green-bg: #e6f6ee;
+      --green-soft: #e6f6ee;
       --green-border: #86d3ac;
 
       --red: #c62828;
       --red-bg: #fdecec;
+      --red-soft: #fdecec;
       --red-border: #f3a1a1;
 
       --amber: #b45309;
@@ -64,22 +70,28 @@
       --bg-subtle: #14171d;
       --bg-input: #14171d;
       --text-main: #f5f2eb;
+      --text-primary: #f5f2eb;
       --text-sub: #b8b2a6;
+      --text-secondary: #b8b2a6;
       --text-muted: #706b61;
       --border: #2a2e39;
+      --border-soft: #2a2e39;
       --border-strong: #3b404f;
 
       --gold: #d4b55a;
       --gold-bright: #e6c76b;
       --gold-dark: #b5953b;
       --gold-soft: rgba(212, 181, 90, 0.16);
+      --gold-border: rgba(212, 181, 90, 0.45);
 
       --green: #4ade80;
       --green-bg: rgba(34, 197, 94, 0.15);
+      --green-soft: rgba(34, 197, 94, 0.15);
       --green-border: rgba(74, 222, 128, 0.45);
 
       --red: #f87171;
       --red-bg: rgba(239, 68, 68, 0.15);
+      --red-soft: rgba(239, 68, 68, 0.15);
       --red-border: rgba(248, 113, 113, 0.45);
 
       --amber: #fbbf24;
@@ -1664,19 +1676,22 @@
       bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
       background: #1a1d24;
       color: #ffffff;
       border: 1px solid var(--gold);
-      padding: 10px 18px;
-      border-radius: 999px;
+      padding: 10px 16px;
+      border-radius: 18px;
       font-size: 13px;
       font-weight: 800;
-      z-index: 200;
+      z-index: 250;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      white-space: nowrap;
+      white-space: normal;
+      text-align: center;
     }
 
     /* =========================================================================
@@ -2668,9 +2683,10 @@
       if (!w.extras || typeof w.extras !== 'object') w.extras = {};
       if (!Array.isArray(w.advances)) w.advances = [];
 
-      // Normalize pendingAttendance entries (handles both object { val, ts } and string forms)
+      // Normalize pendingAttendance entries (validate YYYY-MM-DD key + object/string forms)
       const normPending = {};
       Object.keys(w.pendingAttendance).forEach(ymd => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return;
         const rawP = w.pendingAttendance[ymd];
         if (rawP && typeof rawP === 'object' && 'val' in rawP) {
           normPending[ymd] = { val: String(rawP.val || ''), ts: toSafeNum(rawP.ts) || Date.now() };
@@ -3022,6 +3038,15 @@
       return ('Notification' in window) ? Notification.permission : 'unsupported';
     }
 
+    function getReadySwRegFast() {
+      if (_swReg) return Promise.resolve(_swReg);
+      if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+      return Promise.race([
+        navigator.serviceWorker.ready.catch(() => null),
+        new Promise(res => setTimeout(() => res(null), 400))
+      ]);
+    }
+
     async function showHajiriOSNotification(title, body, tag) {
       if (getNotifPermission() !== 'granted') return;
       const opts = {
@@ -3033,16 +3058,10 @@
         data: { url: './' }
       };
       try {
-        if (_swReg && _swReg.showNotification) {
-          await _swReg.showNotification(title, opts);
+        const reg = await getReadySwRegFast();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
           return;
-        }
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          if (reg && reg.showNotification) {
-            await reg.showNotification(title, opts);
-            return;
-          }
         }
         new Notification(title, opts);
       } catch (e) {}
@@ -3057,25 +3076,33 @@
       return outputArray;
     }
 
-    async function syncNotifMetaToSw() {
+    async function syncNotifMetaToSw(forceClearRole) {
       try {
+        if (!forceClearRole && !ui.role) return;
         const meta = {
-          role: ui.role || '',
-          workerId: ui.workerId || '',
+          role: forceClearRole ? '' : (ui.role || ''),
+          workerId: forceClearRole ? '' : (ui.workerId || ''),
           syncUrl: getSyncUrl(),
           lang: db.lang || 'hi',
           lastPendingCount: getTotalPendingCount(),
           lastRemYmd: ''
         };
         try {
-          if (ui.workerId) meta.lastRemYmd = window.localStorage.getItem('vc_hajiri_rem_' + ui.workerId) || '';
+          if (!forceClearRole && ui.workerId) meta.lastRemYmd = window.localStorage.getItem('vc_hajiri_rem_' + ui.workerId) || '';
         } catch (e) {}
-        if ('caches' in window) {
+        if ('caches' in window && getNotifPermission() === 'granted') {
           const cache = await caches.open('vc-hajiri-meta-v1');
+          const prevRes = await cache.match('./_notif_meta.json').catch(() => null);
+          if (prevRes) {
+            try {
+              const prevMeta = await prevRes.json();
+              if (prevMeta && prevMeta.lastRemYmd && !meta.lastRemYmd) meta.lastRemYmd = prevMeta.lastRemYmd;
+            } catch (e) {}
+          }
           await cache.put('./_notif_meta.json', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
         }
         if (getNotifPermission() === 'granted') {
-          const reg = _swReg || (('serviceWorker' in navigator) ? await navigator.serviceWorker.ready.catch(() => null) : null);
+          const reg = await getReadySwRegFast();
           if (reg && 'periodicSync' in reg) {
             try { await reg.periodicSync.register('vc-daily-hajiri', { minInterval: 6 * 60 * 60 * 1000 }); } catch (e) {}
           }
@@ -3085,7 +3112,7 @@
               if (!sub) {
                 sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(NOTIF_VAPID_PUBLIC_KEY) });
               }
-              if (sub && navigator.onLine) {
+              if (sub && navigator.onLine && !forceClearRole) {
                 fetch(getSyncUrl(), {
                   method: 'POST',
                   redirect: 'follow',
@@ -3210,7 +3237,7 @@
       saveSession();
       try {
         if ('caches' in window && htmlToCache) {
-          const keys = await caches.keys();
+          const keys = (await caches.keys()).filter(k => k !== 'vc-hajiri-meta-v1');
           await Promise.all(keys.map(k => caches.open(k).then(c => Promise.all([
             c.put('./index.html', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })),
             c.put('./', new Response(htmlToCache, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
@@ -3397,20 +3424,22 @@
           return;
         }
 
-        if (data && typeof data === 'object') {
-          const hasWorkers = Array.isArray(data.workers) && data.workers.length > 0;
+        if (!data || data.status === 'error') {
+          throw new Error((data && data.message) || 'Sheet error');
+        }
+        if (typeof data === 'object' && data.status !== 'empty') {
+          const hasWorkers = Array.isArray(data.workers) && (data.workers.length > 0 || 'updatedAt' in data || !!data.ownerPin || !!data.companyName);
           const hasSettings = !!(data.ownerPin || data.companyName || data.ownerPhone);
           if (hasWorkers || hasSettings) {
             const prevSnap = getDbFingerprint();
             const prevPendTotal = getTotalPendingCount();
             const curWBefore = ui.workerId ? getWorker(ui.workerId) : null;
             const prevWPend = curWBefore ? getWorkerPendingCount(curWBefore) : 0;
-            const prevWAtt = curWBefore && curWBefore.attendance ? Object.keys(curWBefore.attendance).length : 0;
             const prevWAdvIds = new Set((curWBefore && Array.isArray(curWBefore.advances) ? curWBefore.advances : []).map(a => a && a.id));
             const keepLang = db.lang;
             const keepTheme = db.theme;
             const keepUrl = db.syncUrl || DEFAULT_SYNC_URL;
-            if (hasWorkers) {
+            if (Array.isArray(data.workers)) {
               db.workers = data.workers.map(normalizeWorker);
             }
             if (data.companyName) db.companyName = String(data.companyName);
@@ -3436,11 +3465,10 @@
                   }
                 } else if (ui.role === 'worker' && ui.workerId) {
                   const curWAfter = getWorker(ui.workerId);
-                  if (curWAfter) {
+                  if (curWAfter && !curWAfter.isClosed) {
                     const nextWPend = getWorkerPendingCount(curWAfter);
-                    const nextWAtt = curWAfter.attendance ? Object.keys(curWAfter.attendance).length : 0;
                     const newAdv = (Array.isArray(curWAfter.advances) ? curWAfter.advances : []).find(a => a && a.id && !prevWAdvIds.has(a.id));
-                    if (nextWPend < prevWPend && nextWAtt > prevWAtt) {
+                    if (nextWPend < prevWPend) {
                       showHajiriOSNotification(t('ownerApprovedNotif'), getWorkerName(curWAfter), 'vc-worker-approved');
                     } else if (newAdv) {
                       showHajiriOSNotification(t('newLiyaNotif'), `₹${fmt(newAdv.amount)}`, 'vc-worker-liya');
@@ -3450,18 +3478,19 @@
               }
               _hasHajiriBaseline = true;
               syncNotifMetaToSw();
-              // Invalidate active session if worker was deleted or role PIN was changed remotely
+              let sessionInvalidated = false;
+              // Invalidate active session if worker was deleted/closed or role PIN changed remotely
               if (ui.role === 'owner' && ui.authPin && String(db.ownerPin) !== String(ui.authPin)) {
-                ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
+                ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal(); sessionInvalidated = true;
               } else if (ui.role === 'worker') {
                 const curW = getWorker(ui.workerId);
                 if (!curW || curW.isClosed || (ui.authPin && String(curW.pin) !== String(ui.authPin))) {
-                  ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
+                  ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal(); sessionInvalidated = true;
                 }
               } else if (ui.screen === 'card' && !getWorker(ui.workerId)) {
-                ui.screen = 'home'; ui.workerId = null;
+                ui.screen = 'home'; ui.workerId = null; sessionInvalidated = true;
               }
-              if (!(isSilentPoll && isUserBusyEditing())) {
+              if (sessionInvalidated || !(isSilentPoll && isUserBusyEditing())) {
                 render(false);
               }
             }
@@ -3508,9 +3537,16 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        const resTxt = await res.text();
+        let resJson = null;
+        try { resJson = JSON.parse(resTxt); } catch (e) { resJson = null; }
+        if (resJson && resJson.status === 'error') {
+          throw new Error(resJson.message || 'Push failed');
+        }
         if (syncGen === pushEpoch) {
           setPendingPushFlag(false);
         }
+        syncNotifMetaToSw();
         setSyncStatus(ui.hasPendingPush ? 'syncing' : 'live');
         if (showToast) toast(t('pushedToast'));
       } catch (err) {
@@ -3764,9 +3800,11 @@
             <button class="mini-menu-item" onclick="VC.closeMenu(); VC.toggleTheme()">
               <span class="mini-menu-left">${db.theme === 'dark' ? ico('sun', 18) : ico('moon', 18)} <span>${db.theme === 'dark' ? t('menuThemeLight') : t('menuThemeDark')}</span></span>
             </button>
-            <button class="mini-menu-item" onclick="VC.closeMenu(); VC.enableAlerts()">
-              <span class="mini-menu-left">${ico('bell', 18)} <span>${getNotifPermission() === 'granted' ? t('alertsActive') : t('enableAlerts')}</span></span>
-            </button>
+            ${getNotifPermission() === 'default' || getNotifPermission() === 'denied' ? `
+              <button class="mini-menu-item" onclick="VC.closeMenu(); VC.enableAlerts()">
+                <span class="mini-menu-left">${ico('bell', 18)} <span>${getNotifPermission() === 'denied' ? t('alertsBlocked') : t('enableAlerts')}</span></span>
+              </button>
+            ` : ''}
             ${isOwner ? `
               <div class="mini-menu-sep"></div>
               <button class="mini-menu-item" onclick="VC.closeMenu(); VC.openApprovalsModal()">
@@ -3794,11 +3832,12 @@
         `;
       }
 
+      const topEditW = (ui.screen === 'card' && isOwner && ui.workerId) ? getWorker(ui.workerId) : null;
       bar.innerHTML = `
         <div class="top-left">${left}</div>
         <div class="top-right">
-          ${ui.screen === 'card' && isOwner && ui.workerId ? `
-            <button class="icon-btn" style="color:var(--gold);border-color:var(--gold);background:var(--gold-soft);" onclick="VC.openWorkerModal('${esc(ui.workerId)}')" aria-label="Edit Worker" title="${t('edit')}">
+          ${topEditW && !topEditW.isClosed ? `
+            <button class="icon-btn" style="color:var(--gold);border-color:var(--gold);background:var(--gold-soft);" onclick="VC.openWorkerModal(${escAttrJson(ui.workerId)})" aria-label="Edit Worker" title="${t('edit')}">
               ${ico('edit', 18)}
             </button>
           ` : ''}
@@ -4299,10 +4338,10 @@
             const buttonsHtml = ['H', 'P', 'P15', 'PP', 'X'].map(k => {
               const meta = HAJIRI_META[k];
               const isAct = curSt === k;
-              return `<button class="h-btn ${isAct ? meta.actCls : ''}" onclick="VC.toggleDay('${esc(w.id)}','${ymd}',${m.y},${m.m0},${d},'${k}')">${meta.label}</button>`;
+              return `<button class="h-btn ${isAct ? meta.actCls : ''}" ${w.isClosed ? 'disabled' : `onclick="VC.toggleDay(${escAttrJson(w.id)},${escAttrJson(ymd)},${m.y},${m.m0},${d},'${k}')"`}>${meta.label}</button>`;
             }).join('');
 
-            const bhadaClick = isOwner ? `onclick="VC.openDayBhadaModal('${esc(w.id)}','${ymd}',${m.y},${m.m0},${d},${bhada})"` : '';
+            const bhadaClick = (isOwner && !w.isClosed) ? `onclick="VC.openDayBhadaModal(${escAttrJson(w.id)},${escAttrJson(ymd)},${m.y},${m.m0},${d},${bhada})"` : '';
 
             let pendingBar = '';
             if (pendingVal !== null) {
@@ -4326,7 +4365,7 @@
                     <span class="day-wd">${wd}</span>
                   </div>
                   <div class="day-btns">${buttonsHtml}</div>
-                  <button class="bhada-chip ${bhada > 0 ? 'has-val' : ''}" ${bhadaClick} ${isOwner ? '' : 'disabled'}>
+                  <button class="bhada-chip ${bhada > 0 ? 'has-val' : ''}" ${bhadaClick} ${(isOwner && !w.isClosed) ? '' : 'disabled'}>
                     ${ico('bus', 11)} <span>₹${fmt(bhada)}</span>
                   </button>
                 </div>
@@ -4380,7 +4419,7 @@
       const isAll = ui.hisabScope === 'all';
       const scope = isAll ? 'ALL' : ui.hisabYM;
       const st = calcStats(w, scope, !isOwner);
-      const canEdit = isOwner && !isAll;
+      const canEdit = isOwner && !isAll && !w.isClosed;
 
       const parts = ui.hisabYM.split('-').map(Number);
       const hy = parts[0], hm = parts[1];
@@ -4482,8 +4521,8 @@
               <div style="display:flex;align-items:center;gap:8px;color:var(--red);font-weight:900;">
                 ${ico('wallet', 20)} <span>${t('liya')}: ₹${fmt(st.liya)}</span>
               </div>
-              ${isOwner ? `
-                <button class="btn-soft" style="min-height:38px;padding:0 12px;color:var(--red);border-color:var(--red-border);font-size:12px;" onclick="VC.openAdvanceModal('${esc(w.id)}')">
+              ${isOwner && !w.isClosed ? `
+                <button class="btn-soft" style="min-height:38px;padding:0 12px;color:var(--red);border-color:var(--red-border);font-size:12px;" onclick="VC.openAdvanceModal(${escAttrJson(w.id)})">
                   ${t('addLiya')}
                 </button>
               ` : ''}
@@ -4497,7 +4536,7 @@
                 </span>
                 <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                   <span>₹${fmt(a.amount)}</span>
-                  ${isOwner ? `<button style="border:none;background:none;color:var(--red);cursor:pointer;padding:4px;" onclick="VC.delAdvance('${esc(w.id)}','${esc(a.id)}')">${ico('trash', 15)}</button>` : ''}
+                  ${isOwner && !w.isClosed ? `<button style="border:none;background:none;color:var(--red);cursor:pointer;padding:4px;" onclick="VC.delAdvance(${escAttrJson(w.id)},${escAttrJson(a.id)})">${ico('trash', 15)}</button>` : ''}
                 </span>
               </div>
             `).join('')}
@@ -4883,6 +4922,9 @@
       toggleLang: function () {
         db.lang = db.lang === 'hi' ? 'en' : 'hi';
         saveLocalOnly();
+        syncNotifMetaToSw();
+        const pr = document.getElementById('notif-prompt-root');
+        if (pr && pr.innerHTML.trim()) showNotifPromptModal();
         render(false);
       },
 
@@ -4928,6 +4970,7 @@
         ui.page = 1;
         ui.menuOpen = false;
         clearSession();
+        syncNotifMetaToSw(true);
         closeModal();
         render(false);
       },
@@ -5050,6 +5093,7 @@
             w.pendingAttendance[ymd] = { val: status, ts: Date.now() };
           }
           saveDB(true);
+          syncNotifMetaToSw();
           renderCard(false);
         }
       },
@@ -5163,8 +5207,8 @@
                         <div style="font-size:11px;font-weight:800;color:var(--text-sub);">${esc(cLbl)} → <strong style="color:var(--amber);">${esc(pLbl)}</strong></div>
                       </div>
                       <div style="display:flex;gap:8px;">
-                        <button class="pend-act-btn approve" style="min-width:40px;height:36px;" onclick="VC.approvePending('${esc(g.w.id)}','${ymd}',true)">${ico('check', 18, 2.8)}</button>
-                        <button class="pend-act-btn reject" style="min-width:40px;height:36px;" onclick="VC.rejectPending('${esc(g.w.id)}','${ymd}',true)">${ico('close', 18, 2.8)}</button>
+                        <button class="pend-act-btn approve" style="min-width:40px;height:36px;" onclick="VC.approvePending(${escAttrJson(g.w.id)},${escAttrJson(ymd)},true)">${ico('check', 18, 2.8)}</button>
+                        <button class="pend-act-btn reject" style="min-width:40px;height:36px;" onclick="VC.rejectPending(${escAttrJson(g.w.id)},${escAttrJson(ymd)},true)">${ico('close', 18, 2.8)}</button>
                       </div>
                     </div>
                   `;
@@ -5257,7 +5301,7 @@
 
       clearAadhaarSide: function (workerId, side) {
         const w = getWorker(workerId);
-        if (!w || !w.aadhaar) return;
+        if (!w || w.isClosed || !w.aadhaar) return;
         w.aadhaar[side] = null;
         saveDB(true);
         renderCard(false);
@@ -5316,7 +5360,7 @@
       /* ---------------- EXPORT PHOTO SLIP ---------------- */
       exportSlipPhoto: async function (workerId) {
         const w = getWorker(workerId);
-        if (!w || w.isClosed) return;
+        if (!w) return;
         let dataUrl = '';
         try {
           dataUrl = await generateSlipCanvas(w, false);
@@ -5543,7 +5587,7 @@
       delAdvance: function (workerId, advId) {
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
-        if (!w || !Array.isArray(w.advances)) return;
+        if (!w || w.isClosed || !Array.isArray(w.advances)) return;
         w.advances = w.advances.filter(a => a.id !== advId);
         saveDB(true);
         renderCard(false);
@@ -5674,6 +5718,7 @@
                 imageBase64: ev.target.result
               })
             });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
             if (!result || result.status !== 'ok' || !result.url) {
               throw new Error((result && result.message) || 'Upload failed');
@@ -5682,6 +5727,7 @@
             if (logoIn) logoIn.value = result.url;
             db.customLogo = result.url;
             saveDB(true);
+            render(false);
             toast(t('saved'));
           } catch (err) {
             const msg = String((err && err.message) || '');
@@ -5715,7 +5761,10 @@
           ? 'क्या इस पुराने बैकअप को वापस लाना चाहते हैं? अभी का डेटा "Old" बैकअप में सुरक्षित रहेगा।'
           : 'Restore this backup? Current live data will automatically shift to "Old" backup.';
         if (!window.confirm(msg)) return;
+        syncGen++;
+        clearTimeout(pushTimer);
         let restoredFromServer = false;
+        let serverRestoreFailed = false;
         if (srvEntry && srvEntry.exists) {
           try {
             const url = getSyncUrl();
@@ -5725,25 +5774,38 @@
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action: 'restore', slot: slot })
             });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             if (data && data.status === 'ok' && data.state) {
+              syncGen++;
               applyRestoredHajiriState(data.state);
               setPendingPushFlag(false);
               _hasHajiriBaseline = true;
-        setSyncStatus('live');
+              setSyncStatus('live');
               recordHajiriBackup(db);
               saveLocalOnly();
               restoredFromServer = true;
+            } else {
+              serverRestoreFailed = true;
             }
-          } catch (e) {}
+          } catch (e) {
+            serverRestoreFailed = true;
+          }
         }
         if (!restoredFromServer) {
-          if (!localEntry || !localEntry.json) return;
+          if (!localEntry || !localEntry.json) {
+            toast(db.lang === 'hi' ? 'शीट बैकअप लोड नहीं हो पाया' : 'Could not restore backup from Sheet', true);
+            return;
+          }
           try {
             const parsed = JSON.parse(localEntry.json);
             applyRestoredHajiriState(parsed);
             saveDB(true);
-          } catch (e) { return; }
+            if (serverRestoreFailed) toast(t('offlineToast'));
+          } catch (e) {
+            toast(db.lang === 'hi' ? 'बैकअप डेटा खराब है' : 'Backup snapshot invalid', true);
+            return;
+          }
         }
         toast(t('backupRestored'));
         closeModal();
@@ -5947,7 +6009,7 @@
         let savedWorker = null;
         if (workerId) {
           const w = getWorker(workerId);
-          if (w) {
+          if (w && !w.isClosed) {
             const nameChanged = w.name !== name;
             w.name = name;
             if (nameChanged || !w.nameHi) {
@@ -6040,10 +6102,20 @@
 
       deleteWorker: function (workerId) {
         if (ui.role !== 'owner') return;
+        const deletingCurrentCard = (ui.screen === 'card' && ui.workerId === workerId);
         db.workers = db.workers.filter(w => w.id !== workerId);
+        db.workers.forEach(w => {
+          if (Array.isArray(w.linkedClosedIds)) {
+            w.linkedClosedIds = w.linkedClosedIds.filter(cid => cid !== workerId);
+          }
+        });
         saveDB(true);
         closeModal();
-        VC.goHome();
+        if (ui.screen === 'card' && !deletingCurrentCard && getWorker(ui.workerId)) {
+          render(false);
+        } else {
+          VC.goHome();
+        }
         toast(t('saved'));
       },
 

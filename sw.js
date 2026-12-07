@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vc-hajiri-v7';
+const CACHE_NAME = 'vc-hajiri-v8';
 const META_CACHE = 'vc-hajiri-meta-v1';
 const APP_SHELL = [
   './',
@@ -35,8 +35,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.searchParams.has('_v') || url.searchParams.has('_t')) return;
 
-  // Network-first for HTML navigations so GitHub Pages updates appear immediately online
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  // Network-first for main app HTML navigations (skip hajiri_card.html redirect stub)
+  const isMainHtml = (req.mode === 'navigate' && !url.pathname.endsWith('/hajiri_card.html')) ||
+    url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
+  if (isMainHtml) {
     const netReq = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-store' }) : req;
     event.respondWith(
       fetch(netReq)
@@ -44,30 +46,35 @@ self.addEventListener('fetch', (event) => {
           if (res && res.ok) {
             const copy1 = res.clone();
             const copy2 = res.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', copy1);
-              cache.put('./', copy2);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => Promise.all([
+                cache.put('./index.html', copy1),
+                cache.put('./', copy2)
+              ]))
+            );
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
+        .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(req).then((r) => r || cache.match('./index.html') || cache.match('./'))))
     );
     return;
   }
 
-  // Cache-first for static icons & manifest
+  // Stale-while-revalidate for static icons & manifest
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
+    caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => {
+      const net = fetch(req).then((res) => {
         if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          cache.put(req, res.clone());
         }
         return res;
-      });
-    })
+      }).catch(() => cached);
+      if (cached) {
+        event.waitUntil(net);
+        return cached;
+      }
+      return net;
+    }))
   );
 });
 
@@ -121,7 +128,7 @@ self.addEventListener('periodicsync', (event) => {
       const istHour = ist.getUTCHours();
 
       if (meta.role === 'worker' && meta.workerId) {
-        const w = workers.find((x) => x.id === meta.workerId);
+        const w = workers.find((x) => x && x.id === meta.workerId && !x.isClosed);
         const att = (w && w.attendance) || {};
         const pend = (w && w.pendingAttendance) || {};
         if (w && !att[todayYmd] && !pend[todayYmd] && istHour >= 19 && meta.lastRemYmd !== todayYmd) {
@@ -141,12 +148,16 @@ self.addEventListener('periodicsync', (event) => {
       } else if (meta.role === 'owner') {
         let pendCount = 0;
         workers.forEach((w) => {
-          const p = (w && w.pendingAttendance) || {};
-          pendCount += Object.keys(p).length;
+          if (!w || w.isClosed) return;
+          const p = w.pendingAttendance || {};
+          Object.keys(p).forEach((k) => { if (p[k] !== null && p[k] !== undefined) pendCount++; });
         });
-        if (pendCount > (meta.lastPendingCount || 0)) {
+        const prevPend = meta.lastPendingCount || 0;
+        if (pendCount !== prevPend) {
           meta.lastPendingCount = pendCount;
           await mCache.put('./_notif_meta.json', new Response(JSON.stringify(meta)));
+        }
+        if (pendCount > prevPend) {
           await self.registration.showNotification(
             meta.lang === 'en' ? 'New Hajiri Approval Request' : 'नया हाज़िरी अनुरोध',
             {
