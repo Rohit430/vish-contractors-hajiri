@@ -108,14 +108,19 @@ function doPost(e) {
       if (cfg.relaySecret && String(body.secret || '') !== cfg.relaySecret) {
         return sendJson_({ status: 'error', message: 'Unauthorized' });
       }
-      var res = dispatchPush_(
-        ss,
-        body.title || 'Vish Contractors — हाज़िरी अलर्ट',
-        body.body || 'नमस्ते! यह टेस्ट नोटिफिकेशन है — हाज़िरी अलर्ट चालू हैं।',
-        '',
-        '',
-        'vc-sample-' + Date.now()
-      );
+      if (body.allKinds) {
+        return sendJson_({ status: 'ok', results: sendAllHajiriSamples_(ss) });
+      }
+      var msgSpec = (body.title || body.body)
+        ? {
+            hi: { title: body.title || 'Vish Contractors', body: body.body || 'हाज़िरी अलर्ट सक्रिय हैं।' },
+            en: { title: body.title || 'Vish Contractors', body: body.body || 'Hajiri alerts are active.' }
+          }
+        : {
+            hi: { title: 'हाज़िरी अलर्ट सक्रिय', body: 'रोज़ हाज़िरी रिमाइंडर और ताज़ा अपडेट समय पर मिलेंगे।' },
+            en: { title: 'Hajiri Alerts Active', body: 'Daily attendance reminders and updates are ready.' }
+          };
+      var res = dispatchPush_(ss, msgSpec, '', '', '', 'vc-sample-' + Date.now());
       return sendJson_({ status: 'ok', result: res });
     }
 
@@ -350,12 +355,16 @@ function savePushSub_(ss, body) {
   var sheet = ss.getSheetByName('PushSubs');
   if (!sheet) {
     sheet = ss.insertSheet('PushSubs');
-    sheet.getRange(1, 1, 1, 5).setValues([['Endpoint', 'Role', 'WorkerId', 'SubscriptionJSON', 'UpdatedAt']]);
+    sheet.getRange(1, 1, 1, 6).setValues([['Endpoint', 'Role', 'WorkerId', 'SubscriptionJSON', 'UpdatedAt', 'Lang']]);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < 6) {
+    sheet.getRange(1, 1, 1, 6).setValues([['Endpoint', 'Role', 'WorkerId', 'SubscriptionJSON', 'UpdatedAt', 'Lang']]);
     sheet.setFrozenRows(1);
   }
   var ep = String(body.subscription.endpoint);
   var role = String(body.role || 'guest');
   var workerId = String(body.workerId || '');
+  var lang = (String(body.lang || '').toLowerCase() === 'en') ? 'en' : 'hi';
   var subJson = JSON.stringify(body.subscription);
   var nowStr = new Date().toISOString();
   var lastRow = sheet.getLastRow();
@@ -363,13 +372,13 @@ function savePushSub_(ss, body) {
     var rows = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
     for (var i = 0; i < rows.length; i++) {
       if (String(rows[i][0]) === ep) {
-        sheet.getRange(i + 2, 1, 1, 5).setValues([[ep, role, workerId, subJson, nowStr]]);
-        return { status: 'ok', updated: true };
+        sheet.getRange(i + 2, 1, 1, 6).setValues([[ep, role, workerId, subJson, nowStr, lang]]);
+        return { status: 'ok', updated: true, lang: lang };
       }
     }
   }
-  sheet.appendRow([ep, role, workerId, subJson, nowStr]);
-  return { status: 'ok', saved: true };
+  sheet.appendRow([ep, role, workerId, subJson, nowStr, lang]);
+  return { status: 'ok', saved: true, lang: lang };
 }
 
 function getPushConfig_() {
@@ -381,14 +390,18 @@ function getPushConfig_() {
   };
 }
 
-function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
+function dispatchPush_(ss, msgSpec, bodyStr, targetRole, targetWorkerId, tag) {
   var cfg = getPushConfig_();
+  var isLocalized = msgSpec && typeof msgSpec === 'object' && (msgSpec.hi || msgSpec.en);
+  var fallbackTitle = isLocalized ? ((msgSpec.hi && msgSpec.hi.title) || (msgSpec.en && msgSpec.en.title) || 'Vish Contractors') : String(msgSpec || 'Vish Contractors');
+  var fallbackBody = isLocalized ? ((msgSpec.hi && msgSpec.hi.body) || (msgSpec.en && msgSpec.en.body) || '') : String(bodyStr || '');
+
   if (cfg.ntfyTopic) {
     try {
       UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(cfg.ntfyTopic), {
         method: 'post',
-        payload: String(body || ''),
-        headers: { 'Title': String(title || 'Vish Contractors'), 'Tags': 'bell' },
+        payload: fallbackBody,
+        headers: { 'Title': fallbackTitle, 'Tags': 'bell' },
         muteHttpExceptions: true
       });
     } catch (_) {}
@@ -396,49 +409,81 @@ function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
   if (!cfg.relayUrl) return { ok: false, error: 'Missing PUSH_RELAY_URL', totalSubs: 0 };
   var sheet = ss.getSheetByName('PushSubs');
   if (!sheet || sheet.getLastRow() <= 1) return { ok: true, totalSubs: 0, sent: 0 };
-  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
-  var subs = [];
+  var numCols = Math.max(4, Math.min(6, sheet.getLastColumn()));
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, numCols).getValues();
+  var byLang = { hi: [], en: [] };
   rows.forEach(function(r) {
     var role = String(r[1] || '');
     var wid = String(r[2] || '');
     var matchRole = !targetRole || role === targetRole;
     var matchWorker = !targetWorkerId || wid === targetWorkerId;
     if (matchRole && matchWorker && r[3]) {
-      try { subs.push(JSON.parse(r[3])); } catch (_) {}
+      var l = (r.length >= 6 && String(r[5] || '').toLowerCase() === 'en') ? 'en' : 'hi';
+      try { byLang[l].push(JSON.parse(r[3])); } catch (_) {}
     }
   });
-  if (subs.length === 0) return { ok: true, totalSubs: 0, sent: 0 };
-  try {
-    var resp = UrlFetchApp.fetch(cfg.relayUrl, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: cfg.relaySecret ? { 'X-Relay-Secret': cfg.relaySecret } : {},
-      payload: JSON.stringify({
-        subscriptions: subs,
-        payload: { title: title, body: body, tag: tag || 'vc-hajiri', url: 'https://rohit430.github.io/vish-contractors-hajiri/' }
-      }),
-      muteHttpExceptions: true
-    });
-    var code = resp.getResponseCode();
-    var text = resp.getContentText();
-    var parsed = null;
-    try { parsed = JSON.parse(text); } catch (_) {}
-    return { ok: code >= 200 && code < 300, totalSubs: subs.length, relayStatus: code, relay: parsed || text };
-  } catch (err) {
-    return { ok: false, totalSubs: subs.length, error: String(err) };
-  }
+  var totalSubs = byLang.hi.length + byLang.en.length;
+  if (totalSubs === 0) return { ok: true, totalSubs: 0, sent: 0 };
+
+  var totalSent = 0;
+  var batches = [];
+  ['hi', 'en'].forEach(function(l) {
+    var subs = byLang[l];
+    if (subs.length === 0) return;
+    var msg = isLocalized ? (msgSpec[l] || msgSpec.hi || msgSpec.en) : { title: fallbackTitle, body: fallbackBody };
+    try {
+      var resp = UrlFetchApp.fetch(cfg.relayUrl, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: cfg.relaySecret ? { 'X-Relay-Secret': cfg.relaySecret } : {},
+        payload: JSON.stringify({
+          subscriptions: subs,
+          payload: {
+            title: msg.title,
+            body: msg.body,
+            tag: (tag || 'vc-hajiri') + '-' + l,
+            url: 'https://rohit430.github.io/vish-contractors-hajiri/'
+          }
+        }),
+        muteHttpExceptions: true
+      });
+      var code = resp.getResponseCode();
+      var parsed = null;
+      try { parsed = JSON.parse(resp.getContentText()); } catch (_) {}
+      if (parsed && typeof parsed.sent === 'number') totalSent += parsed.sent;
+      batches.push({ lang: l, status: code, count: subs.length, relay: parsed || resp.getContentText() });
+    } catch (err) {
+      batches.push({ lang: l, count: subs.length, error: String(err) });
+    }
+  });
+  return { ok: true, totalSubs: totalSubs, sent: totalSent, batches: batches };
+}
+
+function sendAllHajiriSamples_(ss) {
+  var ts = Date.now();
+  return [
+    dispatchPush_(ss, {
+      hi: { title: 'आज की हाज़िरी बाकी है', body: 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।' },
+      en: { title: 'Daily Hajiri Reminder', body: "Open your Hajiri Card to mark today's attendance." }
+    }, '', '', '', 'vc-sample-rem-' + ts),
+    dispatchPush_(ss, {
+      hi: { title: 'हाज़िरी मंज़ूरी बाकी', body: 'राहुल ने आज की हाज़िरी मंज़ूरी के लिए भेजी है।' },
+      en: { title: 'Hajiri Approval Needed', body: 'Rahul submitted attendance for review.' }
+    }, '', '', '', 'vc-sample-pend-' + ts),
+    dispatchPush_(ss, {
+      hi: { title: 'हाज़िरी मंज़ूर हो गई', body: 'राहुल — आपकी आज की हाज़िरी अपडेट हो गई।' },
+      en: { title: 'Attendance Approved', body: 'Rahul — your attendance has been updated.' }
+    }, '', '', '', 'vc-sample-appr-' + ts),
+    dispatchPush_(ss, {
+      hi: { title: '₹1,000 पेमेंट दर्ज', body: 'राहुल — आपके खाते में ₹1,000 (UPI) जोड़े गए।' },
+      en: { title: '₹1,000 Advance Logged', body: 'Rahul — ₹1,000 (UPI) recorded on your card.' }
+    }, '', '', '', 'vc-sample-adv-' + ts)
+  ];
 }
 
 function sendSampleNotification() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var res = dispatchPush_(
-    ss,
-    'Vish Contractors — हाज़िरी अलर्ट',
-    'नमस्ते! यह टेस्ट नोटिफिकेशन है — हाज़िरी अलर्ट चालू हैं।',
-    '',
-    '',
-    'vc-sample-' + Date.now()
-  );
+  var res = sendAllHajiriSamples_(ss);
   Logger.log(JSON.stringify(res));
   return res;
 }
@@ -454,17 +499,28 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
     var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
     var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
     var wName = String(nw.name || nw.nameEn || nw.nameHi || 'Worker');
+    var wHi = String(nw.nameHi || nw.name || 'कारीगर');
     if (nPend > pPend) {
-      dispatchPush_(ss, 'New Hajiri Approval Request', wName + ' sent attendance for approval.', 'owner', '', 'vc-pend-' + nw.id);
+      dispatchPush_(ss, {
+        hi: { title: 'हाज़िरी मंज़ूरी बाकी', body: wHi + ' ने हाज़िरी मंज़ूरी के लिए भेजी है।' },
+        en: { title: 'Hajiri Approval Needed', body: wName + ' submitted attendance for review.' }
+      }, '', 'owner', '', 'vc-pend-' + nw.id);
     } else if (nPend < pPend) {
-      dispatchPush_(ss, 'हाज़िरी अपडेट / Hajiri Reviewed', wName + ' — आपकी हाज़िरी अपडेट हो गई!', 'worker', nw.id, 'vc-appr-' + nw.id);
+      dispatchPush_(ss, {
+        hi: { title: 'हाज़िरी अपडेट हो गई', body: wHi + ' — आपकी हाज़िरी मंज़ूर हो गई।' },
+        en: { title: 'Attendance Updated', body: wName + ' — your attendance was reviewed.' }
+      }, '', 'worker', nw.id, 'vc-appr-' + nw.id);
     }
     var pAdv = Array.isArray(pw.advances) ? pw.advances.length : 0;
     var nAdv = Array.isArray(nw.advances) ? nw.advances.length : 0;
     if (nAdv > pAdv) {
       var lastAdv = nw.advances[nw.advances.length - 1];
       var amtText = lastAdv && lastAdv.amount ? ('₹' + lastAdv.amount) : '';
-      dispatchPush_(ss, 'नया ₹ लिया दर्ज / Advance Logged', wName + ' ' + amtText, 'worker', nw.id, 'vc-adv-' + nw.id);
+      var modeStr = lastAdv && lastAdv.mode ? (' (' + String(lastAdv.mode).toUpperCase() + ')') : '';
+      dispatchPush_(ss, {
+        hi: { title: amtText + ' पेमेंट दर्ज', body: wHi + ' — खाते में ' + amtText + modeStr + ' दर्ज हुए।' },
+        en: { title: amtText + ' Advance Logged', body: wName + ' — ' + amtText + modeStr + ' recorded on your card.' }
+      }, '', 'worker', nw.id, 'vc-adv-' + nw.id);
     }
   });
 }
@@ -475,32 +531,27 @@ function dailyHajiriReminder() {
   var parsed = parseJsonSafe_(raw);
   if (!parsed || !Array.isArray(parsed.workers)) return;
   var todayYmd = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
-  var missingNames = [];
+  var missingNamesEn = [];
+  var missingNamesHi = [];
   parsed.workers.forEach(function(w) {
     if (!w || w.isClosed) return;
     var hasAtt = w.attendance && w.attendance[todayYmd];
     var hasPend = w.pendingAttendance && w.pendingAttendance[todayYmd];
     if (!hasAtt && !hasPend) {
       var wName = String(w.name || w.nameEn || w.nameHi || 'Worker');
-      missingNames.push(wName);
-      dispatchPush_(
-        ss,
-        'आज की हाज़िरी बाकी है / Hajiri Reminder',
-        wName + ' — कृपया अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
-        'worker',
-        w.id,
-        'vc-rem-' + todayYmd
-      );
+      var wHi = String(w.nameHi || w.name || 'कारीगर');
+      missingNamesEn.push(wName);
+      missingNamesHi.push(wHi);
+      dispatchPush_(ss, {
+        hi: { title: 'आज की हाज़िरी बाकी है', body: wHi + ' — अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।' },
+        en: { title: 'Daily Hajiri Reminder', body: wName + " — open your Hajiri Card to mark today's attendance." }
+      }, '', 'worker', w.id, 'vc-rem-' + todayYmd);
     }
   });
-  if (missingNames.length > 0) {
-    dispatchPush_(
-      ss,
-      'Hajiri Reminder Summary (' + todayYmd + ')',
-      missingNames.length + ' worker(s) pending today: ' + missingNames.join(', '),
-      'owner',
-      '',
-      'vc-owner-rem-' + todayYmd
-    );
+  if (missingNamesEn.length > 0) {
+    dispatchPush_(ss, {
+      hi: { title: 'आज की हाज़िरी रिपोर्ट', body: missingNamesHi.length + ' कारीगरों की हाज़िरी अभी बाकी है: ' + missingNamesHi.join(', ') },
+      en: { title: 'Daily Hajiri Summary', body: missingNamesEn.length + ' worker(s) still pending today: ' + missingNamesEn.join(', ') }
+    }, '', 'owner', '', 'vc-owner-rem-' + todayYmd);
   }
 }

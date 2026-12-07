@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vc-hajiri-v9';
+const CACHE_NAME = 'vc-hajiri-v10';
 const META_CACHE = 'vc-hajiri-meta-v1';
 const APP_SHELL = [
   './',
@@ -135,9 +135,9 @@ self.addEventListener('periodicsync', (event) => {
           meta.lastRemYmd = todayYmd;
           await mCache.put('./_notif_meta.json', new Response(JSON.stringify(meta)));
           await self.registration.showNotification(
-            meta.lang === 'en' ? "Today's Hajiri Reminder" : 'आज की हाज़िरी बाकी है',
+            meta.lang === 'en' ? 'Daily Hajiri Reminder' : 'आज की हाज़िरी बाकी है',
             {
-              body: meta.lang === 'en' ? 'Please open your Hajiri Card and mark today.' : 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
+              body: meta.lang === 'en' ? "Open your Hajiri Card to mark today's attendance." : 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
               icon: './icons/icon-192.png',
               badge: './icons/icon-192.png',
               tag: 'vc-daily-rem-' + todayYmd,
@@ -159,9 +159,9 @@ self.addEventListener('periodicsync', (event) => {
         }
         if (pendCount > prevPend) {
           await self.registration.showNotification(
-            meta.lang === 'en' ? 'New Hajiri Approval Request' : 'नया हाज़िरी अनुरोध',
+            meta.lang === 'en' ? 'Hajiri Approval Needed' : 'हाज़िरी मंज़ूरी बाकी',
             {
-              body: meta.lang === 'en' ? `${pendCount} attendance request(s) waiting.` : `${pendCount} हाज़िरी मंज़ूरी के लिए बाकी हैं।`,
+              body: meta.lang === 'en' ? `${pendCount} attendance request(s) waiting for review.` : `${pendCount} हाज़िरी अनुरोध मंज़ूरी के लिए बाकी हैं।`,
               icon: './icons/icon-192.png',
               badge: './icons/icon-192.png',
               tag: 'vc-owner-pending',

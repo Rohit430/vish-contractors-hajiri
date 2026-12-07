@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-08" />
+  <meta name="app-build" content="2026-12-07-09" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -2160,9 +2160,9 @@
         alertsEnabledToast: 'अलर्ट चालू हो गए! रोज़ हाज़िरी और अपडेट मिलेंगे।',
         dailyRemTitle: 'आज की हाज़िरी बाकी है',
         dailyRemBody: 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
-        newApprovalNotif: 'नया हाज़िरी अनुरोध आया है',
-        ownerApprovedNotif: 'आपकी हाज़िरी मंज़ूर हो गई!',
-        newLiyaNotif: 'नया ₹ लिया दर्ज हुआ',
+        newApprovalNotif: 'हाज़िरी मंज़ूरी बाकी',
+        ownerApprovedNotif: 'हाज़िरी अपडेट हो गई',
+        newLiyaNotif: 'पेमेंट (₹ लिया) दर्ज',
         closeAcc: 'खाता बंद करें',
         closedAccounts: 'बंद खाते (इतिहास)',
         reopenNew: 'नया खाता खोलें',
@@ -2281,11 +2281,11 @@
         alertsActive: 'Alerts Enabled',
         alertsBlocked: 'Allow Notifications in browser settings',
         alertsEnabledToast: 'Alerts enabled! Daily Hajiri & updates active.',
-        dailyRemTitle: "Today's Hajiri Reminder",
-        dailyRemBody: "Open your Hajiri Card and mark today's attendance.",
-        newApprovalNotif: 'New Hajiri Approval Request',
-        ownerApprovedNotif: 'Your Hajiri Was Approved!',
-        newLiyaNotif: 'New Advance (Liya) Recorded',
+        dailyRemTitle: 'Daily Hajiri Reminder',
+        dailyRemBody: "Open your Hajiri Card to mark today's attendance.",
+        newApprovalNotif: 'Hajiri Approval Needed',
+        ownerApprovedNotif: 'Attendance Updated',
+        newLiyaNotif: 'Advance Payment Logged',
         closeAcc: 'Close Account',
         closedAccounts: 'Closed Accounts (History)',
         reopenNew: 'Start New Account',
@@ -3123,7 +3123,7 @@
                   method: 'POST',
                   redirect: 'follow',
                   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({ action: 'subscribePush', role: ui.role || 'guest', workerId: ui.workerId || '', subscription: sub.toJSON() })
+                  body: JSON.stringify({ action: 'subscribePush', role: ui.role || 'guest', workerId: ui.workerId || '', lang: db.lang === 'en' ? 'en' : 'hi', subscription: sub.toJSON() })
                 }).catch(() => {});
               }
             } catch (e) {}
@@ -3467,7 +3467,10 @@
                 if (ui.role === 'owner') {
                   const nextPendTotal = getTotalPendingCount();
                   if (nextPendTotal > prevPendTotal) {
-                    showHajiriOSNotification(t('newApprovalNotif'), `${nextPendTotal} ${t('approvals')}`, 'vc-owner-pending');
+                    const bodyTxt = db.lang === 'hi'
+                      ? `${nextPendTotal} हाज़िरी अनुरोध मंज़ूरी के लिए बाकी हैं।`
+                      : `${nextPendTotal} attendance request(s) waiting for review.`;
+                    showHajiriOSNotification(t('newApprovalNotif'), bodyTxt, 'vc-owner-pending');
                   }
                 } else if (ui.role === 'worker' && ui.workerId) {
                   const curWAfter = getWorker(ui.workerId);
@@ -3475,9 +3478,15 @@
                     const nextWPend = getWorkerPendingCount(curWAfter);
                     const newAdv = (Array.isArray(curWAfter.advances) ? curWAfter.advances : []).find(a => a && a.id && !prevWAdvIds.has(a.id));
                     if (nextWPend < prevWPend) {
-                      showHajiriOSNotification(t('ownerApprovedNotif'), getWorkerName(curWAfter), 'vc-worker-approved');
+                      const appBody = db.lang === 'hi'
+                        ? `${getWorkerName(curWAfter)} — आपकी हाज़िरी मंज़ूर हो गई।`
+                        : `${getWorkerName(curWAfter)} — your attendance was reviewed.`;
+                      showHajiriOSNotification(t('ownerApprovedNotif'), appBody, 'vc-worker-approved');
                     } else if (newAdv) {
-                      showHajiriOSNotification(t('newLiyaNotif'), `₹${fmt(newAdv.amount)}`, 'vc-worker-liya');
+                      const advBody = db.lang === 'hi'
+                        ? `${getWorkerName(curWAfter)} — आपके खाते में ₹${fmt(newAdv.amount)} दर्ज हुए।`
+                        : `${getWorkerName(curWAfter)} — ₹${fmt(newAdv.amount)} recorded on your card.`;
+                      showHajiriOSNotification(t('newLiyaNotif'), advBody, 'vc-worker-liya');
                     }
                   }
                 }
