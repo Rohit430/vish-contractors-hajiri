@@ -1,4 +1,5 @@
-const CACHE_NAME = 'vc-hajiri-v6';
+const CACHE_NAME = 'vc-hajiri-v7';
+const META_CACHE = 'vc-hajiri-meta-v1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -21,7 +22,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== META_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -68,4 +69,97 @@ self.addEventListener('fetch', (event) => {
       });
     })
   );
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || 'Vish Contractors — हाज़िरी कार्ड';
+  const options = {
+    body: data.body || 'नया अपडेट आया है।',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: data.tag || 'vc-hajiri-push',
+    renotify: true,
+    data: { url: data.url || './' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.indexOf('/vish-contractors-hajiri') !== -1 || client.url.indexOf(self.registration.scope) === 0) {
+          if ('focus' in client) return client.focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+    })
+  );
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag !== 'vc-daily-hajiri') return;
+  event.waitUntil((async () => {
+    try {
+      const mCache = await caches.open(META_CACHE);
+      const mRes = await mCache.match('./_notif_meta.json');
+      if (!mRes) return;
+      const meta = await mRes.json();
+      if (!meta || !meta.syncUrl) return;
+      const res = await fetch(meta.syncUrl + (meta.syncUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const workers = Array.isArray(data && data.workers) ? data.workers : [];
+      const ist = new Date(Date.now() + 330 * 60000);
+      const todayYmd = ist.toISOString().slice(0, 10);
+      const istHour = ist.getUTCHours();
+
+      if (meta.role === 'worker' && meta.workerId) {
+        const w = workers.find((x) => x.id === meta.workerId);
+        const att = (w && w.attendance) || {};
+        const pend = (w && w.pendingAttendance) || {};
+        if (w && !att[todayYmd] && !pend[todayYmd] && istHour >= 19 && meta.lastRemYmd !== todayYmd) {
+          meta.lastRemYmd = todayYmd;
+          await mCache.put('./_notif_meta.json', new Response(JSON.stringify(meta)));
+          await self.registration.showNotification(
+            meta.lang === 'en' ? "Today's Hajiri Reminder" : 'आज की हाज़िरी बाकी है',
+            {
+              body: meta.lang === 'en' ? 'Please open your Hajiri Card and mark today.' : 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
+              icon: './icons/icon-192.png',
+              badge: './icons/icon-192.png',
+              tag: 'vc-daily-rem-' + todayYmd,
+              data: { url: './' }
+            }
+          );
+        }
+      } else if (meta.role === 'owner') {
+        let pendCount = 0;
+        workers.forEach((w) => {
+          const p = (w && w.pendingAttendance) || {};
+          pendCount += Object.keys(p).length;
+        });
+        if (pendCount > (meta.lastPendingCount || 0)) {
+          meta.lastPendingCount = pendCount;
+          await mCache.put('./_notif_meta.json', new Response(JSON.stringify(meta)));
+          await self.registration.showNotification(
+            meta.lang === 'en' ? 'New Hajiri Approval Request' : 'नया हाज़िरी अनुरोध',
+            {
+              body: meta.lang === 'en' ? `${pendCount} attendance request(s) waiting.` : `${pendCount} हाज़िरी मंज़ूरी के लिए बाकी हैं।`,
+              icon: './icons/icon-192.png',
+              badge: './icons/icon-192.png',
+              tag: 'vc-owner-pending',
+              renotify: true,
+              data: { url: './' }
+            }
+          );
+        }
+      }
+    } catch (_) {}
+  })());
 });

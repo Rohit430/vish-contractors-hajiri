@@ -20,6 +20,9 @@ var CACHE_KEY_PREFIX = 'vc_hajiri_v2_';
 var CACHE_TTL_SEC = 21600;
 var CACHE_CHUNK_CHARS = 30000;
 var DRIVE_FOLDER_NAME = 'Vish Contractors Aadhaar';
+var PUSH_RELAY_URL = '';
+var PUSH_RELAY_SECRET = '';
+var NTFY_TOPIC = '';
 
 function doGet(e) {
   var lock = LockService.getScriptLock();
@@ -78,6 +81,10 @@ function doPost(e) {
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (body && body.action === 'subscribePush') {
+      return sendJson_(savePushSub_(ss, body));
+    }
 
     if (body && body.action === 'restore') {
       var targetTab = body.slot === 'oldOld' ? 'Backup_Old_Old' : 'Backup_Old';
@@ -159,6 +166,7 @@ function commitWithBackups_(ss, nextObj) {
 
   writeTabJson_(ss, 'AppData', newJson, buildSummary_('New / Edit', nextObj));
   writeCache_(newJson);
+  try { notifyHajiriEvents_(ss, currentParsed, nextObj); } catch (_) {}
 }
 
 function stripTimestamp_(obj) {
@@ -274,4 +282,152 @@ function sendJson_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ============================================================================
+ * PUSH NOTIFICATIONS & DAILY 7:30 PM HAJIRI WORKER REMINDER TRIGGER
+ * Setup closed-app push:
+ *  - Option A (Free app): Set NTFY_TOPIC = 'your-secret-topic' below & subscribe in ntfy app
+ *  - Option B (Native PWA Push): Deploy push-relay-worker.js & set PUSH_RELAY_URL + PUSH_RELAY_SECRET
+ *  - Daily Reminder: Extensions -> Apps Script -> Triggers -> Add Trigger -> dailyHajiriReminder -> Time-driven -> Day timer 7pm-8pm
+ * ============================================================================ */
+function savePushSub_(ss, body) {
+  if (!body || !body.subscription || !body.subscription.endpoint) {
+    return { status: 'error', message: 'Missing push subscription' };
+  }
+  var sheet = ss.getSheetByName('PushSubs');
+  if (!sheet) {
+    sheet = ss.insertSheet('PushSubs');
+    sheet.getRange(1, 1, 1, 5).setValues([['Endpoint', 'Role', 'WorkerId', 'SubscriptionJSON', 'UpdatedAt']]);
+    sheet.setFrozenRows(1);
+  }
+  var ep = String(body.subscription.endpoint);
+  var role = String(body.role || 'guest');
+  var workerId = String(body.workerId || '');
+  var subJson = JSON.stringify(body.subscription);
+  var nowStr = new Date().toISOString();
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    var rows = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === ep) {
+        sheet.getRange(i + 2, 1, 1, 5).setValues([[ep, role, workerId, subJson, nowStr]]);
+        return { status: 'ok', updated: true };
+      }
+    }
+  }
+  sheet.appendRow([ep, role, workerId, subJson, nowStr]);
+  return { status: 'ok', saved: true };
+}
+
+function getPushConfig_() {
+  var props = PropertiesService.getScriptProperties();
+  return {
+    relayUrl: String(props.getProperty('PUSH_RELAY_URL') || PUSH_RELAY_URL || '').trim(),
+    relaySecret: String(props.getProperty('PUSH_RELAY_SECRET') || PUSH_RELAY_SECRET || '').trim(),
+    ntfyTopic: String(props.getProperty('NTFY_TOPIC') || NTFY_TOPIC || '').trim()
+  };
+}
+
+function dispatchPush_(ss, title, body, targetRole, targetWorkerId, tag) {
+  var cfg = getPushConfig_();
+  if (cfg.ntfyTopic) {
+    try {
+      UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(cfg.ntfyTopic), {
+        method: 'post',
+        payload: String(body || ''),
+        headers: { 'Title': String(title || 'Vish Contractors'), 'Tags': 'bell' },
+        muteHttpExceptions: true
+      });
+    } catch (_) {}
+  }
+  if (!cfg.relayUrl) return;
+  var sheet = ss.getSheetByName('PushSubs');
+  if (!sheet || sheet.getLastRow() <= 1) return;
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
+  var subs = [];
+  rows.forEach(function(r) {
+    var role = String(r[1] || '');
+    var wid = String(r[2] || '');
+    var matchRole = !targetRole || role === targetRole;
+    var matchWorker = !targetWorkerId || wid === targetWorkerId;
+    if (matchRole && matchWorker && r[3]) {
+      try { subs.push(JSON.parse(r[3])); } catch (_) {}
+    }
+  });
+  if (subs.length === 0) return;
+  try {
+    UrlFetchApp.fetch(cfg.relayUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: cfg.relaySecret ? { 'X-Relay-Secret': cfg.relaySecret } : {},
+      payload: JSON.stringify({
+        subscriptions: subs,
+        payload: { title: title, body: body, tag: tag || 'vc-hajiri', url: 'https://rohit430.github.io/vish-contractors-hajiri/' }
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (_) {}
+}
+
+function notifyHajiriEvents_(ss, prevObj, nextObj) {
+  if (!prevObj || !nextObj || !Array.isArray(nextObj.workers)) return;
+  var prevMap = {};
+  (Array.isArray(prevObj.workers) ? prevObj.workers : []).forEach(function(w) { prevMap[w.id] = w; });
+  nextObj.workers.forEach(function(nw) {
+    var pw = prevMap[nw.id];
+    if (!pw) return;
+    var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
+    var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
+    var nAtt = nw.attendance ? Object.keys(nw.attendance).length : 0;
+    var pAtt = pw.attendance ? Object.keys(pw.attendance).length : 0;
+    var wName = String(nw.name || nw.nameEn || nw.nameHi || 'Worker');
+    if (nPend > pPend) {
+      dispatchPush_(ss, 'New Hajiri Approval Request', wName + ' sent attendance for approval.', 'owner', '', 'vc-pend-' + nw.id);
+    } else if (nPend < pPend && nAtt > pAtt) {
+      dispatchPush_(ss, 'हाज़िरी मंज़ूर / Hajiri Approved', wName + ' — आपकी हाज़िरी मंज़ूर हो गई!', 'worker', nw.id, 'vc-appr-' + nw.id);
+    }
+    var pAdv = Array.isArray(pw.advances) ? pw.advances.length : 0;
+    var nAdv = Array.isArray(nw.advances) ? nw.advances.length : 0;
+    if (nAdv > pAdv) {
+      var lastAdv = nw.advances[0] || nw.advances[nw.advances.length - 1];
+      var amtText = lastAdv && lastAdv.amount ? ('₹' + lastAdv.amount) : '';
+      dispatchPush_(ss, 'नया ₹ लिया दर्ज / Advance Logged', wName + ' ' + amtText, 'worker', nw.id, 'vc-adv-' + nw.id);
+    }
+  });
+}
+
+function dailyHajiriReminder() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var raw = readTabJson_(ss, 'AppData');
+  var parsed = parseJsonSafe_(raw);
+  if (!parsed || !Array.isArray(parsed.workers)) return;
+  var todayYmd = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+  var missingNames = [];
+  parsed.workers.forEach(function(w) {
+    var hasAtt = w.attendance && w.attendance[todayYmd];
+    var hasPend = w.pendingAttendance && w.pendingAttendance[todayYmd];
+    if (!hasAtt && !hasPend) {
+      var wName = String(w.name || w.nameEn || w.nameHi || 'Worker');
+      missingNames.push(wName);
+      dispatchPush_(
+        ss,
+        'आज की हाज़िरी बाकी है / Hajiri Reminder',
+        wName + ' — कृपया अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
+        'worker',
+        w.id,
+        'vc-rem-' + todayYmd
+      );
+    }
+  });
+  if (missingNames.length > 0) {
+    dispatchPush_(
+      ss,
+      'Hajiri Reminder Summary (' + todayYmd + ')',
+      missingNames.length + ' worker(s) pending today: ' + missingNames.join(', '),
+      'owner',
+      '',
+      'vc-owner-rem-' + todayYmd
+    );
+  }
 }

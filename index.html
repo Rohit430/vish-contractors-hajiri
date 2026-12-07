@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-03" />
+  <meta name="app-build" content="2026-12-07-04" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -2137,7 +2137,16 @@
         updatingApp: 'नया अपडेट मिला, रीफ़्रेश हो रहा है...',
         backupsTitle: '2-स्टेज डेटाबेस बैकअप (3 वर्ज़न)',
         restoreBtn: 'वापस लाएं',
-        backupRestored: 'बैकअप वापस लोड हो गया!'
+        backupRestored: 'बैकअप वापस लोड हो गया!',
+        enableAlerts: 'हाज़िरी अलर्ट चालू करें',
+        alertsActive: 'अलर्ट चालू हैं',
+        alertsBlocked: 'ब्राउज़र सेटिंग में Notification चालू करें',
+        alertsEnabledToast: 'अलर्ट चालू हो गए! रोज़ हाज़िरी और अपडेट मिलेंगे।',
+        dailyRemTitle: 'आज की हाज़िरी बाकी है',
+        dailyRemBody: 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
+        newApprovalNotif: 'नया हाज़िरी अनुरोध आया है',
+        ownerApprovedNotif: 'आपकी हाज़िरी मंज़ूर हो गई!',
+        newLiyaNotif: 'नया ₹ लिया दर्ज हुआ'
       },
       en: {
         company: 'Vish Contractors',
@@ -2236,7 +2245,16 @@
         updatingApp: 'New update found, refreshing...',
         backupsTitle: '2-Stage DB Backups (3 Versions)',
         restoreBtn: 'Restore',
-        backupRestored: 'Backup restored!'
+        backupRestored: 'Backup restored!',
+        enableAlerts: 'Enable Hajiri Alerts',
+        alertsActive: 'Alerts Enabled',
+        alertsBlocked: 'Allow Notifications in browser settings',
+        alertsEnabledToast: 'Alerts enabled! Daily Hajiri & updates active.',
+        dailyRemTitle: "Today's Hajiri Reminder",
+        dailyRemBody: "Open your Hajiri Card and mark today's attendance.",
+        newApprovalNotif: 'New Hajiri Approval Request',
+        ownerApprovedNotif: 'Your Hajiri Was Approved!',
+        newLiyaNotif: 'New Advance (Liya) Recorded'
       }
     };
 
@@ -2968,6 +2986,136 @@
     let _updateChecking = false;
     let _updatePendingReload = false;
     let _pendingFreshHtml = null;
+    const NOTIF_VAPID_PUBLIC_KEY = '';
+    let _hasHajiriBaseline = false;
+
+    function getNotifPermission() {
+      return ('Notification' in window) ? Notification.permission : 'unsupported';
+    }
+
+    async function showHajiriOSNotification(title, body, tag) {
+      if (getNotifPermission() !== 'granted') return;
+      const opts = {
+        body: body || '',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: tag || 'vc-hajiri-alert',
+        renotify: true,
+        data: { url: './' }
+      };
+      try {
+        if (_swReg && _swReg.showNotification) {
+          await _swReg.showNotification(title, opts);
+          return;
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, opts);
+            return;
+          }
+        }
+        new Notification(title, opts);
+      } catch (e) {}
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    async function syncNotifMetaToSw() {
+      try {
+        const meta = {
+          role: ui.role || '',
+          workerId: ui.workerId || '',
+          syncUrl: getSyncUrl(),
+          lang: db.lang || 'hi',
+          lastPendingCount: getTotalPendingCount(),
+          lastRemYmd: ''
+        };
+        try {
+          if (ui.workerId) meta.lastRemYmd = window.localStorage.getItem('vc_hajiri_rem_' + ui.workerId) || '';
+        } catch (e) {}
+        if ('caches' in window) {
+          const cache = await caches.open('vc-hajiri-meta-v1');
+          await cache.put('./_notif_meta.json', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
+        }
+        if (getNotifPermission() === 'granted') {
+          const reg = _swReg || (('serviceWorker' in navigator) ? await navigator.serviceWorker.ready.catch(() => null) : null);
+          if (reg && 'periodicSync' in reg) {
+            try { await reg.periodicSync.register('vc-daily-hajiri', { minInterval: 6 * 60 * 60 * 1000 }); } catch (e) {}
+          }
+          if (NOTIF_VAPID_PUBLIC_KEY && reg && reg.pushManager) {
+            try {
+              let sub = await reg.pushManager.getSubscription();
+              if (!sub) {
+                sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(NOTIF_VAPID_PUBLIC_KEY) });
+              }
+              if (sub && navigator.onLine) {
+                fetch(getSyncUrl(), {
+                  method: 'POST',
+                  redirect: 'follow',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ action: 'subscribePush', role: ui.role || 'guest', workerId: ui.workerId || '', subscription: sub.toJSON() })
+                }).catch(() => {});
+              }
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function enableHajiriNotifications() {
+      if (!('Notification' in window)) {
+        toast(db.lang === 'hi' ? 'इस ब्राउज़र में अलर्ट सपोर्ट नहीं है' : 'Notifications not supported in this browser', true);
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        toast(t('alertsBlocked'), true);
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; }
+      }
+      if (perm === 'granted') {
+        await syncNotifMetaToSw();
+        toast(t('alertsEnabledToast'));
+        await showHajiriOSNotification(
+          db.lang === 'hi' ? 'Vish Contractors — अलर्ट चालू' : 'Vish Contractors — Alerts Active',
+          db.lang === 'hi' ? 'अब आपको रोज़ हाज़िरी रिमाइंडर और सभी अपडेट मिलेंगे।' : 'You will now receive daily Hajiri reminders and updates.',
+          'vc-alerts-test'
+        );
+        render(false);
+        checkHajiriDailyReminder();
+      } else {
+        toast(t('alertsBlocked'), true);
+      }
+    }
+
+    function checkHajiriDailyReminder() {
+      if (getNotifPermission() !== 'granted') return;
+      if (ui.role !== 'worker' || !ui.workerId) return;
+      const w = getWorker(ui.workerId);
+      if (!w) return;
+      const now = new Date();
+      if (now.getHours() < 19) return;
+      const todayStr = toYMD(now.getFullYear(), now.getMonth(), now.getDate());
+      const hasMarked = Boolean((w.attendance && w.attendance[todayStr]) || (w.pendingAttendance && w.pendingAttendance[todayStr]));
+      if (hasMarked) return;
+      const remKey = 'vc_hajiri_rem_' + w.id;
+      try {
+        if (window.localStorage.getItem(remKey) === todayStr) return;
+        window.localStorage.setItem(remKey, todayStr);
+      } catch (e) {}
+      syncNotifMetaToSw();
+      showHajiriOSNotification(t('dailyRemTitle'), t('dailyRemBody'), 'vc-daily-rem-' + todayStr);
+    }
 
     async function checkForAppUpdate() {
       if (_updateChecking || !location.protocol.startsWith('http') || !navigator.onLine) return;
@@ -3194,6 +3342,11 @@
           const hasSettings = !!(data.ownerPin || data.companyName || data.ownerPhone);
           if (hasWorkers || hasSettings) {
             const prevSnap = getDbFingerprint();
+            const prevPendTotal = getTotalPendingCount();
+            const curWBefore = ui.workerId ? getWorker(ui.workerId) : null;
+            const prevWPend = curWBefore ? getWorkerPendingCount(curWBefore) : 0;
+            const prevWAtt = curWBefore && curWBefore.attendance ? Object.keys(curWBefore.attendance).length : 0;
+            const prevWAdvIds = new Set((curWBefore && Array.isArray(curWBefore.advances) ? curWBefore.advances : []).map(a => a && a.id));
             const keepLang = db.lang;
             const keepTheme = db.theme;
             const keepUrl = db.syncUrl || DEFAULT_SYNC_URL;
@@ -3215,6 +3368,28 @@
               recordHajiriBackup(db);
               saveLocalOnly();
               enhanceAllWorkerNames();
+              if (_hasHajiriBaseline && getNotifPermission() === 'granted') {
+                if (ui.role === 'owner') {
+                  const nextPendTotal = getTotalPendingCount();
+                  if (nextPendTotal > prevPendTotal) {
+                    showHajiriOSNotification(t('newApprovalNotif'), `${nextPendTotal} ${t('approvals')}`, 'vc-owner-pending');
+                  }
+                } else if (ui.role === 'worker' && ui.workerId) {
+                  const curWAfter = getWorker(ui.workerId);
+                  if (curWAfter) {
+                    const nextWPend = getWorkerPendingCount(curWAfter);
+                    const nextWAtt = curWAfter.attendance ? Object.keys(curWAfter.attendance).length : 0;
+                    const newAdv = (Array.isArray(curWAfter.advances) ? curWAfter.advances : []).find(a => a && a.id && !prevWAdvIds.has(a.id));
+                    if (nextWPend < prevWPend && nextWAtt > prevWAtt) {
+                      showHajiriOSNotification(t('ownerApprovedNotif'), getWorkerName(curWAfter), 'vc-worker-approved');
+                    } else if (newAdv) {
+                      showHajiriOSNotification(t('newLiyaNotif'), `₹${fmt(newAdv.amount)}`, 'vc-worker-liya');
+                    }
+                  }
+                }
+              }
+              _hasHajiriBaseline = true;
+              syncNotifMetaToSw();
               // Invalidate active session if worker was deleted or role PIN was changed remotely
               if (ui.role === 'owner' && ui.authPin && String(db.ownerPin) !== String(ui.authPin)) {
                 ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
@@ -3232,6 +3407,7 @@
             }
           }
         }
+        _hasHajiriBaseline = true;
         setSyncStatus('live');
         if (showToast) toast(t('syncedToast'));
       } catch (err) {
@@ -3520,6 +3696,9 @@
             <button class="mini-menu-item" onclick="VC.closeMenu(); VC.toggleTheme()">
               <span class="mini-menu-left">${db.theme === 'dark' ? ico('sun', 18) : ico('moon', 18)} <span>${db.theme === 'dark' ? t('menuThemeLight') : t('menuThemeDark')}</span></span>
             </button>
+            <button class="mini-menu-item" onclick="VC.closeMenu(); VC.enableAlerts()">
+              <span class="mini-menu-left">${ico('bell', 18)} <span>${getNotifPermission() === 'granted' ? t('alertsActive') : t('enableAlerts')}</span></span>
+            </button>
             ${isOwner ? `
               <div class="mini-menu-sep"></div>
               <button class="mini-menu-item" onclick="VC.closeMenu(); VC.openApprovalsModal()">
@@ -3587,6 +3766,11 @@
                 ${ico('download', 15)} <span>${t('installApp')}</span>
               </button>
             ` : ''}
+            ${getNotifPermission() === 'default' ? `
+              <button type="button" class="install-pill-btn" style="margin-top:4px;background:var(--bg-subtle);color:var(--text-main);border:1.5px solid var(--border-strong);" onclick="VC.enableAlerts()">
+                ${ico('bell', 15)} <span>${t('enableAlerts')}</span>
+              </button>
+            ` : ''}
             <div style="margin-top:4px;font-size:14px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
               ${ico('lock', 16)} <span>${t('enterPin')}</span>
             </div>
@@ -3620,6 +3804,7 @@
         saveSession();
         render(false);
         syncFromSheet(false);
+        syncNotifMetaToSw();
         return;
       }
       const w = db.workers.find(x => x.pin === code);
@@ -3637,6 +3822,8 @@
         saveSession();
         render(false);
         syncFromSheet(false);
+        syncNotifMetaToSw();
+        checkHajiriDailyReminder();
         return;
       }
       ui.pinShake = true;
@@ -3907,6 +4094,12 @@
             </span>
             <span>${esc(formatPhoneDisplay(phoneClean))}</span>
           </a>
+
+          ${!isOwner && getNotifPermission() === 'default' ? `
+            <button type="button" class="btn-soft" style="width:100%;color:var(--gold-dark);border-color:var(--gold-border);background:var(--gold-soft);" onclick="VC.enableAlerts()">
+              ${ico('bell', 18)} <span>${t('enableAlerts')}</span>
+            </button>
+          ` : ''}
 
           ${isOwner ? `
             <div class="pin-share-box">
@@ -5443,7 +5636,8 @@
             if (data && data.status === 'ok' && data.state) {
               applyRestoredHajiriState(data.state);
               setPendingPushFlag(false);
-              setSyncStatus('live');
+              _hasHajiriBaseline = true;
+        setSyncStatus('live');
               recordHajiriBackup(db);
               saveLocalOnly();
               restoredFromServer = true;
@@ -5734,7 +5928,8 @@
         toast(t('saved'));
       },
 
-      closeModal: closeModal
+      closeModal: closeModal,
+      enableAlerts: enableHajiriNotifications
     };
 
     window.VC = VC;
@@ -5807,6 +6002,7 @@
       setInterval(function () {
         if (document.visibilityState === 'visible') {
           checkForAppUpdate();
+          checkHajiriDailyReminder();
         }
       }, 25000);
 
@@ -5818,6 +6014,7 @@
             syncFromSheet(false, true);
           }
           checkForAppUpdate();
+          checkHajiriDailyReminder();
         } else if (ui.hasPendingPush && navigator.onLine && !ui.isPushing) {
           clearTimeout(pushTimer);
           pushToSheet(false);
@@ -5858,6 +6055,7 @@
         navigator.serviceWorker.register('./sw.js').then(function (reg) {
           _swReg = reg;
           reg.update().catch(function () {});
+          syncNotifMetaToSw();
         }).catch(function () {});
       }
       restoreSession();
@@ -5870,6 +6068,7 @@
       }
       startLiveSyncLoops();
       setTimeout(checkForAppUpdate, 2500);
+      setTimeout(checkHajiriDailyReminder, 1500);
     });
   })();
   </script>
