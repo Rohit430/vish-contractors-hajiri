@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-02" />
+  <meta name="app-build" content="2026-12-07-03" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -607,12 +607,15 @@
        ========================================================================= */
     .bento-strip {
       flex-shrink: 0;
+      width: 100%;
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
     .bento-card {
+      min-width: 0;
+      overflow: hidden;
       background: var(--bg-surface);
       border: 1.5px solid var(--border);
       border-radius: var(--radius-lg);
@@ -624,6 +627,8 @@
       gap: 10px;
       position: relative;
     }
+
+    .bento-card > div:last-child { min-width: 0; }
 
     .bento-card.clickable {
       cursor: pointer;
@@ -669,16 +674,20 @@
 
     .people-grid {
       flex-shrink: 0;
+      width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
     }
 
     .person-card {
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
       background: var(--bg-surface);
       border: 1.5px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 14px 8px 12px;
+      padding: 14px 6px 11px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
@@ -695,19 +704,20 @@
       border-style: dashed;
       border-color: var(--gold);
       background: var(--gold-soft);
-      justify-content: center;
+      justify-content: flex-start;
     }
 
     .person-avatar {
-      width: 66px;
-      height: 66px;
-      border-radius: 22px;
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 2.5px solid rgba(0, 0, 0, 0.14);
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
       position: relative;
+      flex-shrink: 0;
     }
 
     .today-badge {
@@ -748,17 +758,27 @@
     }
 
     .person-name {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 900;
+      line-height: 1.25;
       color: var(--text-main);
       text-align: center;
+      width: 100%;
       max-width: 100%;
-      white-space: nowrap;
+      min-width: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .person-bal {
+      margin-top: auto;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 11px;
       font-weight: 900;
       padding: 3px 8px;
@@ -1711,7 +1731,7 @@
       }
 
       .bento-strip {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 14px;
       }
 
@@ -1727,12 +1747,18 @@
       }
 
       .people-grid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 16px;
       }
 
       .person-card {
         padding: 18px 12px 14px;
+      }
+
+      .person-avatar {
+        width: 66px;
+        height: 66px;
+        border-radius: 22px;
       }
 
       .bottom-nav {
