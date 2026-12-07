@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-04" />
+  <meta name="app-build" content="2026-12-07-05" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -2146,7 +2146,17 @@
         dailyRemBody: 'अपना हाज़िरी कार्ड खोलकर आज की हाज़िरी लगाएं।',
         newApprovalNotif: 'नया हाज़िरी अनुरोध आया है',
         ownerApprovedNotif: 'आपकी हाज़िरी मंज़ूर हो गई!',
-        newLiyaNotif: 'नया ₹ लिया दर्ज हुआ'
+        newLiyaNotif: 'नया ₹ लिया दर्ज हुआ',
+        closeAcc: 'खाता बंद करें',
+        closedAccounts: 'बंद खाते (इतिहास)',
+        reopenNew: 'नया खाता खोलें',
+        viewHistory: 'इतिहास देखें',
+        closedBadge: 'बंद खाता (सिर्फ़ इतिहास — एक्सपोर्ट फोटो में नहीं दिखेगा)',
+        pastHistoryBtn: 'पुराना इतिहास',
+        settleRemaining: 'बकाया रकम अंतिम पेमेंट (दिया) में जोड़कर ₹0 करें',
+        closeNoteOpt: 'साईट / नोट (उदा. Andheri Complete)',
+        accClosedToast: 'खाता बंद हो गया — इतिहास सुरक्षित है!',
+        newAccFromOldHint: 'पुराने खाते का नाम और आधार कार्ड जुड़ गए — यह नया खाता ₹0 से शुरू होगा।'
       },
       en: {
         company: 'Vish Contractors',
@@ -2254,7 +2264,17 @@
         dailyRemBody: "Open your Hajiri Card and mark today's attendance.",
         newApprovalNotif: 'New Hajiri Approval Request',
         ownerApprovedNotif: 'Your Hajiri Was Approved!',
-        newLiyaNotif: 'New Advance (Liya) Recorded'
+        newLiyaNotif: 'New Advance (Liya) Recorded',
+        closeAcc: 'Close Account',
+        closedAccounts: 'Closed Accounts (History)',
+        reopenNew: 'Start New Account',
+        viewHistory: 'View History',
+        closedBadge: 'Closed Account (History Only — Excluded from Exports)',
+        pastHistoryBtn: 'Past Accounts History',
+        settleRemaining: 'Log remaining balance as final payment (₹0)',
+        closeNoteOpt: 'Site / reason note (e.g. Andheri Complete)',
+        accClosedToast: 'Account closed — history saved!',
+        newAccFromOldHint: 'Details & Aadhaar carried over — this new account starts fresh at ₹0.'
       }
     };
 
@@ -2689,6 +2709,10 @@
         if (w.aadhaar.front && typeof w.aadhaar.front !== 'object') w.aadhaar.front = null;
         if (w.aadhaar.back && typeof w.aadhaar.back !== 'object') w.aadhaar.back = null;
       }
+      w.isClosed = Boolean(w.isClosed);
+      if (w.closedAt) w.closedAt = String(w.closedAt);
+      if (w.closeNote) w.closeNote = String(w.closeNote);
+      w.linkedClosedIds = Array.isArray(w.linkedClosedIds) ? w.linkedClosedIds.map(String) : [];
 
       // Migrate legacy v1 structure if present in Google Sheet
       if (w.att && typeof w.att === 'object') {
@@ -2936,7 +2960,7 @@
           if (s.authPin && String(s.authPin) !== String(db.ownerPin)) { clearSession(); return; }
         } else if (s.role === 'worker') {
           const wk = getWorker(s.workerId);
-          if (!s.workerId || !wk || (s.authPin && String(s.authPin) !== String(wk.pin))) { clearSession(); return; }
+          if (!s.workerId || !wk || wk.isClosed || (s.authPin && String(s.authPin) !== String(wk.pin))) { clearSession(); return; }
         } else {
           return;
         }
@@ -3395,7 +3419,7 @@
                 ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
               } else if (ui.role === 'worker') {
                 const curW = getWorker(ui.workerId);
-                if (!curW || (ui.authPin && String(curW.pin) !== String(ui.authPin))) {
+                if (!curW || curW.isClosed || (ui.authPin && String(curW.pin) !== String(ui.authPin))) {
                   ui.screen = 'login'; ui.role = null; ui.workerId = null; clearSession(); closeModal();
                 }
               } else if (ui.screen === 'card' && !getWorker(ui.workerId)) {
@@ -3516,6 +3540,14 @@
       return db.workers.find(w => w.id === id) || null;
     }
 
+    function getActiveWorkers() {
+      return db.workers.filter(w => !w.isClosed);
+    }
+
+    function getClosedWorkers() {
+      return db.workers.filter(w => !!w.isClosed);
+    }
+
     function ensureExtras(w, ym) {
       if (!w.extras) w.extras = {};
       if (!w.extras[ym]) w.extras[ym] = { lumpBhada: 0, trainPass: 0, extraAmt: 0 };
@@ -3524,7 +3556,7 @@
 
     function isPinDuplicate(pin, ignoreWorkerId) {
       if (ignoreWorkerId !== 'OWNER' && db.ownerPin === pin) return true;
-      return db.workers.some(w => w.id !== ignoreWorkerId && w.pin === pin);
+      return getActiveWorkers().some(w => w.id !== ignoreWorkerId && w.pin === pin);
     }
 
     function generateUnusedPin() {
@@ -3540,12 +3572,12 @@
     }
 
     function getWorkerPendingCount(w) {
-      if (!w || !w.pendingAttendance) return 0;
+      if (!w || w.isClosed || !w.pendingAttendance) return 0;
       return Object.keys(w.pendingAttendance).filter(k => extractPendingVal(w.pendingAttendance[k]) !== null).length;
     }
 
     function getTotalPendingCount() {
-      return db.workers.reduce((sum, w) => sum + getWorkerPendingCount(w), 0);
+      return getActiveWorkers().reduce((sum, w) => sum + getWorkerPendingCount(w), 0);
     }
 
     // CRITICAL STEALTH RULE:
@@ -3807,7 +3839,7 @@
         syncNotifMetaToSw();
         return;
       }
-      const w = db.workers.find(x => x.pin === code);
+      const w = getActiveWorkers().find(x => x.pin === code);
       if (w) {
         ui.role = 'worker';
         ui.authPin = code;
@@ -3847,19 +3879,21 @@
       const prevWinY = window.scrollY;
       const todayNow = getTodayMidnight();
       const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
-      const presentToday = db.workers.filter(w => {
+      const activeWorkers = getActiveWorkers();
+      const closedWorkers = getClosedWorkers();
+      const presentToday = activeWorkers.filter(w => {
         const st = w.attendance && w.attendance[todayStr];
         return st && st !== 'X';
       }).length;
       const totalPending = getTotalPendingCount();
-      const totalPayable = db.workers.reduce((sum, w) => sum + calcStats(w, 'ALL', false).bachat, 0);
+      const totalPayable = activeWorkers.reduce((sum, w) => sum + calcStats(w, 'ALL', false).bachat, 0);
 
       main.innerHTML = `
         <div class="bento-strip">
           <div class="bento-card">
             <div class="bento-ico" style="background:var(--gold-soft);color:var(--gold);">${ico('users', 20)}</div>
             <div>
-              <div class="bento-val">${db.workers.length}</div>
+              <div class="bento-val">${activeWorkers.length}</div>
               <div class="bento-lbl">${t('workers')}</div>
             </div>
           </div>
@@ -3890,7 +3924,7 @@
         </div>
 
         <div class="people-grid">
-          ${db.workers.map(w => {
+          ${activeWorkers.map(w => {
             const th = THEMES[w.color] || THEMES.gold;
             const bal = calcStats(w, 'ALL', false).bachat;
             const todaySt = w.attendance && w.attendance[todayStr];
@@ -3916,6 +3950,14 @@
             <div class="person-name" style="color:var(--gold);">${t('addNew')}</div>
           </div>
         </div>
+
+        ${closedWorkers.length > 0 ? `
+          <div style="display:flex;justify-content:center;padding-top:4px;">
+            <button type="button" class="btn-soft" style="width:100%;max-width:420px;color:var(--text-sub);font-size:13px;" onclick="VC.openClosedAccountsModal()">
+              ${ico('history', 18)} <span>📁 ${t('closedAccounts')} (${closedWorkers.length})</span>
+            </button>
+          </div>
+        ` : ''}
       `;
 
       if (prevMainY > 0) main.scrollTop = prevMainY;
@@ -4059,10 +4101,12 @@
 
     function buildPage1(w, th, isOwner) {
       const st = calcStats(w, 'ALL', !isOwner);
-      const cardNo = db.workers.findIndex(x => x.id === w.id) + 1;
+      const activeIdx = getActiveWorkers().findIndex(x => x.id === w.id);
+      const cardNo = w.isClosed ? '🔒' : ('#' + (activeIdx >= 0 ? activeIdx + 1 : 1));
       const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
       const phoneClean = normalizePhone10(db.ownerPhone || '9224263821') || '9224263821';
       const histCount = (w.aadhaar && Array.isArray(w.aadhaar.history)) ? w.aadhaar.history.length : 0;
+      const pastCount = Array.isArray(w.linkedClosedIds) ? w.linkedClosedIds.filter(cid => !!getWorker(cid)).length : 0;
 
       return `
         <div class="id-banner" style="background:${th.bg};color:${th.ink};">
@@ -4073,13 +4117,19 @@
           <div class="id-big-logo">${ico(w.logo, 46, 2.2)}</div>
           <div class="id-name">${esc(getWorkerName(w))}</div>
           <div class="id-chips">
-            <span class="id-chip">#${cardNo}</span>
+            <span class="id-chip">${cardNo}</span>
             <span class="id-chip">${ico('tag', 14)} ${t('rate')}: ₹${fmt(w.rate)}</span>
             <span class="id-chip">${ico('bus', 14)} ₹${fmt(w.defaultBhada || 0)}</span>
           </div>
         </div>
 
         <div class="id-body">
+          ${w.isClosed ? `
+            <div style="padding:10px 12px;border-radius:12px;background:var(--red-bg);border:1.5px solid var(--red-border);color:var(--red);font-size:12px;font-weight:800;display:flex;flex-direction:column;gap:4px;">
+              <div>🔒 ${t('closedBadge')}</div>
+              ${w.closedAt || w.closeNote ? `<div style="color:var(--text-sub);font-weight:700;">${esc(w.closedAt || '')}${w.closeNote ? ' • ' + esc(w.closeNote) : ''}</div>` : ''}
+            </div>
+          ` : ''}
           <div class="gpay-balance-card ${st.bachat >= 0 ? 'pos' : 'neg'}">
             <div style="display:flex;align-items:center;gap:10px;">
               ${ico('wallet', 26)}
@@ -4143,16 +4193,34 @@
             ${ico('camera', 20)} <span>${t('exportSlip')}</span>
           </button>
 
-          ${isOwner ? `
+          ${isOwner && !w.isClosed && pastCount > 0 ? `
+            <button type="button" class="btn-soft" style="width:100%;font-size:13px;color:var(--text-sub);" onclick="VC.openPastAccountsModal('${esc(w.id)}')">
+              ${ico('history', 16)} <span>📜 ${t('pastHistoryBtn')} (${pastCount})</span>
+            </button>
+          ` : ''}
+
+          ${isOwner ? (w.isClosed ? `
             <div style="display:flex;gap:10px;">
-              <button class="btn-soft" style="flex:1;" onclick="VC.openWorkerModal('${esc(w.id)}')">
-                ${ico('edit', 18)} <span>${t('edit')}</span>
+              <button class="btn-primary" style="flex:1;" onclick="VC.openWorkerModal(null, '${esc(w.id)}')">
+                ${ico('plus', 18)} <span>🔄 ${t('reopenNew')}</span>
               </button>
               <button class="btn-soft" style="color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(w.id)}')" aria-label="Delete">
                 ${ico('trash', 18)}
               </button>
             </div>
-          ` : ''}
+          ` : `
+            <div style="display:flex;gap:10px;">
+              <button class="btn-soft" style="flex:1;" onclick="VC.openWorkerModal('${esc(w.id)}')">
+                ${ico('edit', 18)} <span>${t('edit')}</span>
+              </button>
+              <button class="btn-soft" style="flex:1;color:var(--amber);border-color:var(--amber-border);" onclick="VC.openCloseAccountModal('${esc(w.id)}')">
+                <span>🔒 ${t('closeAcc')}</span>
+              </button>
+              <button class="btn-soft" style="color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(w.id)}')" aria-label="Delete">
+                ${ico('trash', 18)}
+              </button>
+            </div>
+          `) : ''}
         </div>
       `;
     }
@@ -4923,7 +4991,7 @@
         if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
         haptic(10);
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         if (!w.attendance) w.attendance = {};
         if (!w.pendingAttendance) w.pendingAttendance = {};
         if (!w.dailyBhada) w.dailyBhada = {};
@@ -5011,7 +5079,7 @@
 
       approveAllPending: function () {
         if (ui.role !== 'owner') return;
-        db.workers.forEach(w => {
+        getActiveWorkers().forEach(w => {
           if (!w.pendingAttendance) return;
           Object.keys(w.pendingAttendance).forEach(ymd => {
             const val = extractPendingVal(w.pendingAttendance[ymd]);
@@ -5037,7 +5105,7 @@
 
       openApprovalsModal: function () {
         if (ui.role !== 'owner') return;
-        const groups = db.workers
+        const groups = getActiveWorkers()
           .map(w => ({
             w,
             dates: Object.keys(w.pendingAttendance || {})
@@ -5098,7 +5166,7 @@
         const file = inputEl && inputEl.files && inputEl.files[0];
         if (!file) return;
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
 
         const key = workerId + '_' + side;
         ui.aadhaarUploading[key] = true;
@@ -5188,7 +5256,7 @@
       openAadhaarHistory: function (workerId) {
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         const hist = (w.aadhaar && Array.isArray(w.aadhaar.history)) ? w.aadhaar.history : [];
 
         const listHtml = hist.length === 0
@@ -5223,7 +5291,7 @@
       /* ---------------- EXPORT PHOTO SLIP ---------------- */
       exportSlipPhoto: async function (workerId) {
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         let dataUrl = '';
         try {
           dataUrl = await generateSlipCanvas(w, false);
@@ -5310,7 +5378,7 @@
         if (ui.role !== 'owner') return;
         if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         if (!w.dailyBhada) w.dailyBhada = {};
         const val = Math.max(0, toSafeNum(document.getElementById('day-bhada-val').value));
         w.dailyBhada[ymd] = val;
@@ -5362,7 +5430,7 @@
       saveNumField: function (workerId, field) {
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         const m = ensureExtras(w, ui.hisabYM);
         m[field] = Math.max(0, toSafeNum(document.getElementById('num-edit-val').value));
         saveDB(true);
@@ -5424,7 +5492,7 @@
       saveAdvance: function (workerId) {
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
-        if (!w) return;
+        if (!w || w.isClosed) return;
         const todayNow = getTodayMidnight();
         const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
         const amount = Math.max(0, toSafeNum(document.getElementById('adv-amt').value));
@@ -5673,38 +5741,48 @@
         }
       },
 
-      openWorkerModal: function (workerId) {
+      openWorkerModal: function (workerId, fromClosedId) {
         if (ui.role !== 'owner') return;
         const w = workerId ? getWorker(workerId) : null;
-        modalColor = (w && THEMES[w.color]) ? w.color : 'gold';
-        modalLogo = (w && WORKER_LOGOS[w.logo]) ? w.logo : 'furnishing';
-        const initHi = w ? getWorkerName(w, 'hi') : '';
-        const initEn = w ? getWorkerName(w, 'en') : '';
+        const fromClosed = (!w && fromClosedId) ? getWorker(fromClosedId) : null;
+        window._reopenFromClosedId = fromClosed ? fromClosed.id : null;
+        const srcW = w || fromClosed;
+        modalColor = (srcW && THEMES[srcW.color]) ? srcW.color : 'gold';
+        modalLogo = (srcW && WORKER_LOGOS[srcW.logo]) ? srcW.logo : 'furnishing';
+        const initHi = srcW ? getWorkerName(srcW, 'hi') : '';
+        const initEn = srcW ? getWorkerName(srcW, 'en') : '';
+        const prefillPin = w ? w.pin : (fromClosed ? (!isPinDuplicate(fromClosed.pin, null) ? fromClosed.pin : generateUnusedPin()) : '');
 
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg" onclick="if(event.target===this)VC.closeModal()">
             <div class="sheet">
               <div class="sheet-head">
-                <div class="sheet-title">${ico('user', 22)} ${w ? esc(getWorkerName(w)) + ' — ' + t('edit') : t('addNew')}</div>
+                <div class="sheet-title">${ico('user', 22)} ${w ? esc(getWorkerName(w)) + ' — ' + t('edit') : (fromClosed ? ('🔄 ' + t('reopenNew')) : t('addNew'))}</div>
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
+
+              ${fromClosed ? `
+                <div style="padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-border);color:var(--gold-dark);font-size:12px;font-weight:800;margin-bottom:10px;">
+                  ${t('newAccFromOldHint')}
+                </div>
+              ` : ''}
 
               <div id="wm-err" class="inline-err"></div>
 
               <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('name')}</div>
               <div class="input-wrap" style="margin-bottom:6px;">
                 ${ico('user', 20)}
-                <input type="text" id="wm-name" value="${w ? esc(w.name) : ''}" placeholder="${t('name')}" oninput="VC.onWorkerNameInput(this.value)" />
+                <input type="text" id="wm-name" value="${srcW ? esc(srcW.name) : ''}" placeholder="${t('name')}" oninput="VC.onWorkerNameInput(this.value)" />
               </div>
               <div id="wm-name-preview" style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:10px;padding:0 4px;min-height:16px;">
-                ${w ? `हिं: ${esc(initHi)} &nbsp;•&nbsp; EN: ${esc(initEn)}` : ''}
+                ${srcW ? `हिं: ${esc(initHi)} &nbsp;•&nbsp; EN: ${esc(initEn)}` : ''}
               </div>
 
               <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('newPin')}</div>
               <div style="display:flex;gap:8px;margin-bottom:10px;">
                 <div class="input-wrap" style="flex:1;">
                   ${ico('key', 20)}
-                  <input type="tel" id="wm-pin" maxlength="4" inputmode="numeric" value="${w ? esc(w.pin) : ''}" placeholder="${t('newPin')}" />
+                  <input type="tel" id="wm-pin" maxlength="4" inputmode="numeric" value="${esc(prefillPin)}" placeholder="${t('newPin')}" />
                 </div>
                 <button type="button" class="icon-btn" style="min-width:48px;min-height:48px;border-radius:16px;color:var(--gold);border-color:var(--gold);background:var(--gold-soft);" onclick="VC.genPin()" aria-label="Auto PIN">
                   ${ico('sparkle', 22)}
@@ -5716,14 +5794,14 @@
                   <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('rate')} (₹)</div>
                   <div class="input-wrap">
                     ${ico('rupee', 18)}
-                    <input type="number" id="wm-rate" inputmode="numeric" value="${w ? toSafeNum(w.rate) : 600}" placeholder="${t('rate')}" />
+                    <input type="number" id="wm-rate" inputmode="numeric" value="${srcW ? toSafeNum(srcW.rate) : 600}" placeholder="${t('rate')}" />
                   </div>
                 </div>
                 <div>
                   <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('dailyBhada')} (₹)</div>
                   <div class="input-wrap">
                     ${ico('bus', 18)}
-                    <input type="number" id="wm-bhada" inputmode="numeric" value="${w ? toSafeNum(w.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
+                    <input type="number" id="wm-bhada" inputmode="numeric" value="${srcW ? toSafeNum(srcW.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
                   </div>
                 </div>
               </div>
@@ -5873,6 +5951,14 @@
             savedWorker = w;
           }
         } else {
+          const fromClosed = window._reopenFromClosedId ? getWorker(window._reopenFromClosedId) : null;
+          window._reopenFromClosedId = null;
+          const carriedAadhaar = fromClosed && fromClosed.aadhaar
+            ? JSON.parse(JSON.stringify(fromClosed.aadhaar))
+            : { front: null, back: null, history: [] };
+          const linkedIds = fromClosed
+            ? Array.from(new Set([...(fromClosed.linkedClosedIds || []), fromClosed.id]))
+            : [];
           savedWorker = {
             id: 'w_' + Date.now(),
             name: name,
@@ -5886,12 +5972,20 @@
             attendance: {},
             pendingAttendance: {},
             dailyBhada: {},
-            aadhaar: { front: null, back: null, history: [] },
+            aadhaar: carriedAadhaar,
             extras: {},
-            advances: []
+            advances: [],
+            isClosed: false,
+            linkedClosedIds: linkedIds
           };
           if (previewHiSrc) savedWorker.nameHiSrc = previewHiSrc;
           db.workers.push(savedWorker);
+          if (fromClosed) {
+            ui.screen = 'card';
+            ui.workerId = savedWorker.id;
+            ui.page = 1;
+            saveSession();
+          }
         }
         saveDB(true);
         if (savedWorker) enhanceWorkerNamesInBg(savedWorker, true);
@@ -5926,6 +6020,139 @@
         closeModal();
         VC.goHome();
         toast(t('saved'));
+      },
+
+      openCloseAccountModal: function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || w.isClosed) return;
+        const st = calcStats(w, 'ALL', false);
+        window._closeAccMode = 'cash';
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--amber);">🔒 ${t('closeAcc')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div style="font-size:15px;font-weight:900;margin-bottom:8px;">${esc(getWorkerName(w))}</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+                <div style="padding:8px;border-radius:10px;background:var(--bg-subtle);text-align:center;">
+                  <div style="font-size:10px;color:var(--text-muted);font-weight:800;">${t('total')}</div>
+                  <div style="font-size:13px;font-weight:900;">₹${fmt(st.total)}</div>
+                </div>
+                <div style="padding:8px;border-radius:10px;background:var(--bg-subtle);text-align:center;">
+                  <div style="font-size:10px;color:var(--text-muted);font-weight:800;">${t('liya')}</div>
+                  <div style="font-size:13px;font-weight:900;">₹${fmt(st.liya)}</div>
+                </div>
+                <div style="padding:8px;border-radius:10px;background:${st.bachat > 0 ? 'var(--green-bg)' : 'var(--bg-subtle)'};text-align:center;">
+                  <div style="font-size:10px;color:var(--text-muted);font-weight:800;">${t('bachat')}</div>
+                  <div style="font-size:13px;font-weight:900;">₹${fmt(st.bachat)}</div>
+                </div>
+              </div>
+              ${st.bachat > 0 ? `
+                <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;font-weight:800;background:var(--green-soft);border:1px solid var(--green-border);border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer;color:var(--green);">
+                  <input type="checkbox" id="ca-settle" checked style="width:18px;height:18px;margin-top:2px;accent-color:var(--green);" />
+                  <span>${t('settleRemaining')} (₹${fmt(st.bachat)})</span>
+                </label>
+                <div class="mode-picker" style="margin-bottom:10px;">
+                  <button type="button" class="mode-opt selected" onclick="VC.pickCloseMode('cash', this)">${t('cash')}</button>
+                  <button type="button" class="mode-opt" onclick="VC.pickCloseMode('upi', this)">${t('upi')}</button>
+                  <button type="button" class="mode-opt" onclick="VC.pickCloseMode('bank', this)">${t('bank')}</button>
+                </div>
+              ` : ''}
+              <div class="input-wrap" style="margin-bottom:14px;">
+                ${ico('card', 18)}
+                <input type="text" id="ca-note" placeholder="${t('closeNoteOpt')}" />
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn-soft" style="flex:1;" onclick="VC.closeModal()">${t('cancel')}</button>
+                <button type="button" class="btn-primary" style="flex:1;background:var(--amber);" onclick="VC.confirmCloseAccount('${esc(w.id)}')">🔒 ${t('closeAcc')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      pickCloseMode: function (mode, el) {
+        window._closeAccMode = mode;
+        const parent = el && el.parentElement;
+        if (parent) parent.querySelectorAll('.mode-opt').forEach(b => b.classList.remove('selected'));
+        if (el) el.classList.add('selected');
+      },
+
+      confirmCloseAccount: function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || w.isClosed) return;
+        const todayNow = getTodayMidnight();
+        const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+        const note = ((document.getElementById('ca-note') && document.getElementById('ca-note').value) || '').trim();
+        const settleEl = document.getElementById('ca-settle');
+        const st = calcStats(w, 'ALL', false);
+        if (settleEl && settleEl.checked && st.bachat > 0) {
+          if (!Array.isArray(w.advances)) w.advances = [];
+          w.advances.push({
+            id: 'a_' + Date.now(),
+            date: todayStr,
+            amount: st.bachat,
+            mode: window._closeAccMode || 'cash',
+            note: note || 'Final Settlement'
+          });
+        }
+        w.pendingAttendance = {};
+        w.isClosed = true;
+        w.closedAt = todayStr;
+        if (note) w.closeNote = note;
+        saveDB(true);
+        closeModal();
+        VC.goHome();
+        toast(t('accClosedToast'));
+      },
+
+      openClosedAccountsModal: function (filterIds) {
+        if (ui.role !== 'owner') return;
+        const closedList = Array.isArray(filterIds)
+          ? filterIds.map(id => getWorker(id)).filter(Boolean)
+          : getClosedWorkers();
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet" style="max-height:85dvh;overflow-y:auto;">
+              <div class="sheet-head">
+                <div class="sheet-title">📁 ${t('closedAccounts')} (${closedList.length})</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${closedList.length === 0 ? `<div style="text-align:center;padding:24px;color:var(--text-muted);font-weight:700;">—</div>` : closedList.map(cw => {
+                  const cst = calcStats(cw, 'ALL', false);
+                  return `
+                    <div style="padding:12px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div style="font-size:15px;font-weight:900;">${esc(getWorkerName(cw))}</div>
+                        <span style="font-size:11px;font-weight:800;color:var(--text-sub);">${esc(cw.closedAt || '')}</span>
+                      </div>
+                      <div style="font-size:12px;font-weight:700;color:var(--text-sub);">
+                        ${cst.hajiri} ${t('hajiri')} • ${t('total')}: ₹${fmt(cst.total)} • ${t('bachat')}: ₹${fmt(cst.bachat)}
+                        ${cw.closeNote ? ` • ${esc(cw.closeNote)}` : ''}
+                      </div>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.closeModal();VC.openWorker('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
+                        <button type="button" class="btn-primary" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openWorkerModal(null,'${esc(cw.id)}')">🔄 ${t('reopenNew')}</button>
+                        <button type="button" class="btn-soft" style="min-height:38px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(cw.id)}')">${ico('trash', 16)}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      openPastAccountsModal: function (workerId) {
+        const w = getWorker(workerId);
+        if (!w || !Array.isArray(w.linkedClosedIds)) return;
+        VC.openClosedAccountsModal(w.linkedClosedIds);
       },
 
       closeModal: closeModal,

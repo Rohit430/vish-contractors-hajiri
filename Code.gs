@@ -375,6 +375,7 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
   var prevMap = {};
   (Array.isArray(prevObj.workers) ? prevObj.workers : []).forEach(function(w) { prevMap[w.id] = w; });
   nextObj.workers.forEach(function(nw) {
+    if (nw && nw.isClosed) return;
     var pw = prevMap[nw.id];
     if (!pw) return;
     var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
@@ -405,6 +406,7 @@ function dailyHajiriReminder() {
   var todayYmd = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
   var missingNames = [];
   parsed.workers.forEach(function(w) {
+    if (w && w.isClosed) return;
     var hasAtt = w.attendance && w.attendance[todayYmd];
     var hasPend = w.pendingAttendance && w.pendingAttendance[todayYmd];
     if (!hasAtt && !hasPend) {
