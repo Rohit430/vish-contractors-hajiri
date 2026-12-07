@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-07-05" />
+  <meta name="app-build" content="2026-12-07-06" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -1870,6 +1870,7 @@
     <main class="main-area" id="main-area"></main>
     <div id="bottom-nav-root"></div>
     <div id="modal-root"></div>
+    <div id="notif-prompt-root"></div>
     <div id="toast-root"></div>
   </div>
 
@@ -2156,7 +2157,9 @@
         settleRemaining: 'बकाया रकम अंतिम पेमेंट (दिया) में जोड़कर ₹0 करें',
         closeNoteOpt: 'साईट / नोट (उदा. Andheri Complete)',
         accClosedToast: 'खाता बंद हो गया — इतिहास सुरक्षित है!',
-        newAccFromOldHint: 'पुराने खाते का नाम और आधार कार्ड जुड़ गए — यह नया खाता ₹0 से शुरू होगा।'
+        newAccFromOldHint: 'पुराने खाते का नाम और आधार कार्ड जुड़ गए — यह नया खाता ₹0 से शुरू होगा।',
+        notifPromptDesc: 'रोज़ शाम हाज़िरी लगाने का रिमाइंडर और नए अपडेट पाने के लिए अलर्ट चालू करें।',
+        laterBtn: 'बाद में'
       },
       en: {
         company: 'Vish Contractors',
@@ -2274,7 +2277,9 @@
         settleRemaining: 'Log remaining balance as final payment (₹0)',
         closeNoteOpt: 'Site / reason note (e.g. Andheri Complete)',
         accClosedToast: 'Account closed — history saved!',
-        newAccFromOldHint: 'Details & Aadhaar carried over — this new account starts fresh at ₹0.'
+        newAccFromOldHint: 'Details & Aadhaar carried over — this new account starts fresh at ₹0.',
+        notifPromptDesc: 'Turn on alerts to receive daily Hajiri reminders and instant updates.',
+        laterBtn: 'Later'
       }
     };
 
@@ -3094,12 +3099,42 @@
       } catch (e) {}
     }
 
+    function dismissNotifPrompt() {
+      const el = document.getElementById('notif-prompt-root');
+      if (el) el.innerHTML = '';
+    }
+
+    function showNotifPromptModal() {
+      if (getNotifPermission() !== 'default') return;
+      const el = document.getElementById('notif-prompt-root');
+      if (!el) return;
+      el.innerHTML = `
+        <div class="modal-bg center" role="dialog" aria-modal="true" style="z-index:220;" onclick="if(event.target===this)VC.dismissAlertsPrompt()">
+          <div class="sheet" style="max-width:360px;text-align:center;padding:24px 20px;">
+            <div style="width:62px;height:62px;border-radius:20px;margin:0 auto 14px;background:var(--gold-soft);border:1.5px solid var(--gold-border);color:var(--gold);display:flex;align-items:center;justify-content:center;">
+              ${ico('bell', 32)}
+            </div>
+            <div style="font-size:18px;font-weight:900;color:var(--text-main);margin-bottom:8px;">${esc(t('enableAlerts'))}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-sub);line-height:1.5;margin-bottom:18px;">${esc(t('notifPromptDesc'))}</div>
+            <button type="button" class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="VC.enableAlerts()">
+              ${ico('bell', 18)} <span>${esc(t('enableAlerts'))}</span>
+            </button>
+            <button type="button" class="btn-soft" style="width:100%;min-height:42px;font-size:13px;" onclick="VC.dismissAlertsPrompt()">
+              <span>${esc(t('laterBtn'))}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     async function enableHajiriNotifications() {
       if (!('Notification' in window)) {
+        dismissNotifPrompt();
         toast(db.lang === 'hi' ? 'इस ब्राउज़र में अलर्ट सपोर्ट नहीं है' : 'Notifications not supported in this browser', true);
         return;
       }
       if (Notification.permission === 'denied') {
+        dismissNotifPrompt();
         toast(t('alertsBlocked'), true);
         return;
       }
@@ -3107,6 +3142,7 @@
       if (perm === 'default') {
         try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; }
       }
+      dismissNotifPrompt();
       if (perm === 'granted') {
         await syncNotifMetaToSw();
         toast(t('alertsEnabledToast'));
@@ -3798,11 +3834,6 @@
                 ${ico('download', 15)} <span>${t('installApp')}</span>
               </button>
             ` : ''}
-            ${getNotifPermission() === 'default' ? `
-              <button type="button" class="install-pill-btn" style="margin-top:4px;background:var(--bg-subtle);color:var(--text-main);border:1.5px solid var(--border-strong);" onclick="VC.enableAlerts()">
-                ${ico('bell', 15)} <span>${t('enableAlerts')}</span>
-              </button>
-            ` : ''}
             <div style="margin-top:4px;font-size:14px;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:6px;">
               ${ico('lock', 16)} <span>${t('enterPin')}</span>
             </div>
@@ -4144,12 +4175,6 @@
             </span>
             <span>${esc(formatPhoneDisplay(phoneClean))}</span>
           </a>
-
-          ${!isOwner && getNotifPermission() === 'default' ? `
-            <button type="button" class="btn-soft" style="width:100%;color:var(--gold-dark);border-color:var(--gold-border);background:var(--gold-soft);" onclick="VC.enableAlerts()">
-              ${ico('bell', 18)} <span>${t('enableAlerts')}</span>
-            </button>
-          ` : ''}
 
           ${isOwner ? `
             <div class="pin-share-box">
@@ -6156,7 +6181,8 @@
       },
 
       closeModal: closeModal,
-      enableAlerts: enableHajiriNotifications
+      enableAlerts: enableHajiriNotifications,
+      dismissAlertsPrompt: dismissNotifPrompt
     };
 
     window.VC = VC;
@@ -6296,6 +6322,7 @@
       startLiveSyncLoops();
       setTimeout(checkForAppUpdate, 2500);
       setTimeout(checkHajiriDailyReminder, 1500);
+      showNotifPromptModal();
     });
   })();
   </script>
