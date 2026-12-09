@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-10-01" />
+  <meta name="app-build" content="2026-12-10-02" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -1265,6 +1265,18 @@
       opacity: 0.48;
     }
 
+    .day-row-wrap.is-past-closed {
+      background: rgba(124, 58, 237, 0.08);
+      border-left: 4px solid #7c3aed;
+    }
+
+    .day-row-wrap.is-past-closed .day-num { color: #7c3aed; }
+    [data-theme="dark"] .day-row-wrap.is-past-closed {
+      background: rgba(139, 92, 246, 0.14);
+      border-left-color: #a78bfa;
+    }
+    [data-theme="dark"] .day-row-wrap.is-past-closed .day-num { color: #c4b5fd; }
+
     .day-row {
       display: flex;
       align-items: center;
@@ -1319,6 +1331,35 @@
     .h-btn.act-P15 { background: #bfdbfe; color: #1e3a8a; border-color: #3b82f6; }
     .h-btn.act-PP { background: #ddd6fe; color: #4c1d95; border-color: #8b5cf6; }
     .h-btn.act-X { background: #fecaca; color: #991b1b; border-color: #ef4444; }
+    .h-btn.act-past { background: #7c3aed; color: #ffffff; border-color: #6d28d9; opacity: 0.92; }
+    .day-row-wrap.is-past-closed .h-btn:not(.act-past) { opacity: 0.45; cursor: default; }
+    .day-row-wrap.is-past-closed .bhada-chip { border-color: rgba(124, 58, 237, 0.4); color: #6d28d9; cursor: default; }
+    [data-theme="dark"] .day-row-wrap.is-past-closed .bhada-chip { color: #c4b5fd; }
+    .past-legend-pill {
+      margin: 0 0 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(124, 58, 237, 0.1);
+      border: 1.5px solid rgba(124, 58, 237, 0.3);
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    [data-theme="dark"] .past-legend-pill { color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .past-hisab-card {
+      margin-top: 6px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(124, 58, 237, 0.32);
+      background: rgba(124, 58, 237, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    [data-theme="dark"] .past-hisab-card { background: rgba(139, 92, 246, 0.11); }
 
     .bhada-chip {
       min-width: 42px;
@@ -2177,7 +2218,11 @@
         laterBtn: 'बाद में',
         settlementCardTitle: 'अंतिम हिसाब पर्ची (Settlement)',
         settlementWhatsAppBtn: 'WhatsApp पर भेजें',
-        settlementProofNote: 'कुल हिसाब पूरा — खाता बंद किया गया।'
+        settlementProofNote: 'कुल हिसाब पूरा — खाता बंद किया गया।',
+        pastClosedLegend: 'बैंगनी रंग = पुराना बंद खाता (सिर्फ देखने के लिए)',
+        pastClosedBadge: 'बंद',
+        pastReadOnlyToast: 'पुराना बंद खाता बदला नहीं जा सकता',
+        pastHisabHeading: 'पुराना बंद हिसाब'
       },
       en: {
         company: 'Vish Contractors',
@@ -2300,7 +2345,11 @@
         laterBtn: 'Later',
         settlementCardTitle: 'Final Settlement Proof',
         settlementWhatsAppBtn: 'Send on WhatsApp',
-        settlementProofNote: 'Final account settled & closed.'
+        settlementProofNote: 'Final account settled & closed.',
+        pastClosedLegend: 'Purple = Past Closed Account (View Only)',
+        pastClosedBadge: 'Closed',
+        pastReadOnlyToast: 'Past closed account cannot be edited',
+        pastHisabHeading: 'Past Closed Calculations'
       }
     };
 
@@ -2930,6 +2979,7 @@
       pinShake: false,
       pinError: false,
       workerId: null,
+      viewingClosedWorkerId: null,
       page: 1,
       flipClass: '',
       monthsLoaded: 4,
@@ -3643,6 +3693,27 @@
       return db.workers.filter(w => !!w.isClosed);
     }
 
+    function getLinkedClosedWorkers(w) {
+      if (!w || w.isClosed || !Array.isArray(w.linkedClosedIds)) return [];
+      return w.linkedClosedIds.map(id => getWorker(id)).filter(Boolean);
+    }
+
+    function getLinkedClosedAttendanceMap(w) {
+      const closedList = getLinkedClosedWorkers(w);
+      const map = {};
+      for (let i = closedList.length - 1; i >= 0; i--) {
+        const cw = closedList[i];
+        const att = cw.attendance || {};
+        const bh = cw.dailyBhada || {};
+        Object.keys(att).forEach(ymd => {
+          if (!map[ymd] && att[ymd]) {
+            map[ymd] = { status: att[ymd], bhada: toSafeNum(bh[ymd]), worker: cw };
+          }
+        });
+      }
+      return map;
+    }
+
     function ensureExtras(w, ym) {
       if (!w.extras) w.extras = {};
       if (!w.extras[ym]) w.extras[ym] = { lumpBhada: 0, trainPass: 0, extraAmt: 0 };
@@ -3782,7 +3853,14 @@
       let left = '';
       const compLabel = db.lang === 'hi' ? t('company') : (db.companyName || 'Vish Contractors');
 
-      if (ui.screen === 'card' && ui.role === 'owner') {
+      if (ui.screen === 'card' && ui.viewingClosedWorkerId) {
+        const vw = getWorker(ui.viewingClosedWorkerId);
+        left = `
+          <button class="icon-btn" onclick="VC.exitPastWorkerCard()" aria-label="Back">${ico('back', 20)}</button>
+          ${brandLogoSVG(30)}
+          <span class="top-title">${vw ? esc(getWorkerName(vw)) : esc(compLabel)}</span>
+        `;
+      } else if (ui.screen === 'card' && ui.role === 'owner') {
         const w = getWorker(ui.workerId);
         left = `
           <button class="icon-btn" onclick="VC.goHome()" aria-label="Back">${ico('back', 20)}</button>
@@ -4081,7 +4159,7 @@
     function renderCard(scrollToCurrentMonth, scrollAdjustDeltaHeight) {
       const main = document.getElementById('main-area');
       if (!main) return;
-      const w = getWorker(ui.workerId);
+      const w = (ui.viewingClosedWorkerId && getWorker(ui.viewingClosedWorkerId)) || getWorker(ui.workerId);
       if (!w) { VC.goHome(); return; }
       const th = THEMES[w.color] || THEMES.gold;
       const isOwner = ui.role === 'owner';
@@ -4284,7 +4362,7 @@
             ${ico('camera', 20)} <span>${t('exportSlip')}</span>
           </button>
 
-          ${isOwner && !w.isClosed && pastCount > 0 ? `
+          ${!w.isClosed && pastCount > 0 ? `
             <button type="button" class="btn-soft" style="width:100%;font-size:13px;color:var(--text-sub);" onclick="VC.openPastAccountsModal('${esc(w.id)}')">
               ${ico('history', 16)} <span>📜 ${t('pastHistoryBtn')} (${pastCount})</span>
             </button>
@@ -4324,10 +4402,20 @@
       const wdArr = db.lang === 'en' ? DAYS_EN : DAYS_HI;
       // Worker sees stealth-merged attendance; Owner sees official confirmed attendance + inline pending approval bars
       const attMap = getEffectiveAttendanceMap(w, !isOwner);
+      const closedWorkers = w.isClosed ? [] : getLinkedClosedWorkers(w);
+      const closedMap = w.isClosed ? {} : getLinkedClosedAttendanceMap(w);
+      const hasPastDays = Object.keys(closedMap).length > 0;
 
       const blocks = months.map(m => {
         const daysInM = new Date(m.y, m.m0 + 1, 0).getDate();
         const mStats = calcStats(w, m.ym, !isOwner);
+        let closedMonthHajiri = 0;
+        let closedMonthPagar = 0;
+        closedWorkers.forEach(cw => {
+          const cm = calcStats(cw, m.ym, false);
+          closedMonthHajiri += cm.hajiri;
+          closedMonthPagar += cm.pagar;
+        });
         let rows = '';
 
         for (let d = 1; d <= daysInM; d++) {
@@ -4336,6 +4424,7 @@
           const todayFlag = isTodayDate(m.y, m.m0, d);
           const wd = wdArr[new Date(m.y, m.m0, d).getDay()];
           const curSt = attMap[ymd] || '';
+          const closedDay = (!curSt && closedMap[ymd]) ? closedMap[ymd] : null;
           let bhada = toSafeNum(w.dailyBhada && w.dailyBhada[ymd]);
           if (!isOwner && w.pendingAttendance && ymd in w.pendingAttendance) {
             const pVal = extractPendingVal(w.pendingAttendance[ymd]);
@@ -4358,6 +4447,26 @@
                     ${ico('lock', 16)} <span>${t('futureLock')}</span>
                   </div>
                   <div style="min-width:48px;"></div>
+                </div>
+              </div>
+            `;
+          } else if (closedDay) {
+            const closedButtonsHtml = ['H', 'P', 'P15', 'PP', 'X'].map(k => {
+              const meta = HAJIRI_META[k];
+              const isActPast = closedDay.status === k;
+              return `<button type="button" class="h-btn ${isActPast ? 'act-past' : ''}" disabled>${meta.label}</button>`;
+            }).join('');
+            rows += `
+              <div class="day-row-wrap is-past-closed" onclick="VC.toastPastClosed()">
+                <div class="day-row">
+                  <div class="day-date-col">
+                    <span class="day-num">${d}</span>
+                    <span class="day-wd">${wd}</span>
+                  </div>
+                  <div class="day-btns">${closedButtonsHtml}</div>
+                  <button type="button" class="bhada-chip ${closedDay.bhada > 0 ? 'has-val' : ''}" disabled>
+                    ${ico('lock', 10)} <span>₹${fmt(closedDay.bhada)}</span>
+                  </button>
                 </div>
               </div>
             `;
@@ -4402,11 +4511,16 @@
           }
         }
 
+        const pastPillHtml = closedMonthHajiri > 0
+          ? `<span class="mini-pill" style="background:rgba(124,58,237,0.45);color:#fff;">🔒 ${fmt(closedMonthHajiri)} • ₹${fmt(closedMonthPagar)}</span>`
+          : '';
+
         return `
           <div class="month-block" ${m.ym === curYM ? 'id="month-current"' : ''}>
             <div class="month-sticky-head" style="background:${th.bg};color:${th.ink};">
               <div class="month-title">${ico('calendar', 17)} ${formatMonthTitle(m.y, m.m0)}</div>
               <div class="month-badges">
+                ${pastPillHtml}
                 <span class="mini-pill">${fmt(mStats.hajiri)}</span>
                 <span class="mini-pill">₹${fmt(mStats.pagar)}</span>
               </div>
@@ -4418,6 +4532,7 @@
 
       return `
         <div class="att-scroll-wrap" id="att-scroll">
+          ${hasPastDays ? `<div class="past-legend-pill">🟣 <span>${esc(t('pastClosedLegend'))}</span></div>` : ''}
           <div class="load-older-bar">
             <button class="btn-soft" onclick="VC.loadMoreMonths()">
               ${ico('up', 18)} <span>${t('earlier')}</span>
@@ -4580,6 +4695,39 @@
           <button class="btn-primary" onclick="VC.exportSlipPhoto('${esc(w.id)}')">
             ${ico('camera', 20)} <span>${t('exportSlip')}</span>
           </button>
+
+          ${(() => {
+            const pastList = w.isClosed ? [] : getLinkedClosedWorkers(w);
+            if (pastList.length === 0) return '';
+            return `
+              <div class="past-hisab-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong style="font-size:14px;color:#6d28d9;">🔒 ${esc(t('pastHisabHeading'))} (${pastList.length})</strong>
+                  <span style="font-size:11px;font-weight:800;color:#7c3aed;">${esc(t('pastClosedBadge'))}</span>
+                </div>
+                ${pastList.map(cw => {
+                  const cst = calcStats(cw, 'ALL', false);
+                  const extrasSum = cst.totalBhada + cst.trainPass + cst.extraAmt;
+                  return `
+                    <div style="background:var(--bg-surface);border:1px solid rgba(124,58,237,0.28);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="font-size:13px;">${esc(cw.closedAt || '')}${cw.closeNote ? ' • ' + esc(cw.closeNote) : ''}</strong>
+                        <button type="button" class="btn-soft" style="min-height:30px;padding:4px 10px;font-size:11px;border-color:rgba(124,58,237,0.35);color:#6d28d9;" onclick="VC.openPastWorkerCard('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;font-weight:700;color:var(--text-sub);">
+                        <span>${esc(t('hajiri'))}: <strong style="color:var(--text-main);">${fmt(cst.hajiri)} × ₹${fmt(cst.rate)}</strong></span>
+                        <span>${esc(t('pagar'))}: <strong style="color:var(--text-main);">₹${fmt(cst.pagar)}</strong></span>
+                        <span>${esc(t('bhada'))}/${esc(t('extra'))}: <strong style="color:var(--text-main);">₹${fmt(extrasSum)}</strong></span>
+                        <span>${esc(t('total'))}: <strong style="color:#6d28d9;">₹${fmt(cst.total)}</strong></span>
+                        <span>${esc(t('liya'))}: <strong style="color:var(--red);">₹${fmt(cst.liya)}</strong></span>
+                        <span>${esc(t('bachat'))}: <strong style="color:${cst.bachat >= 0 ? 'var(--green)' : 'var(--red)'};">₹${fmt(cst.bachat)}</strong></span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          })()}
         </div>
       `;
     }
@@ -4992,6 +5140,7 @@
         ui.screen = 'login';
         ui.role = null;
         ui.workerId = null;
+        ui.viewingClosedWorkerId = null;
         ui.pinInput = '';
         ui.pinError = false;
         ui.page = 1;
@@ -5006,6 +5155,7 @@
         if (ui.role !== 'owner') { VC.logout(); return; }
         ui.screen = 'home';
         ui.workerId = null;
+        ui.viewingClosedWorkerId = null;
         ui.menuOpen = false;
         saveSession();
         render(false);
@@ -5016,6 +5166,7 @@
         if (!getWorker(id)) return;
         const todayNow = getTodayMidnight();
         ui.workerId = id;
+        ui.viewingClosedWorkerId = null;
         ui.page = 1;
         ui.monthsLoaded = 4;
         ui.hisabScope = 'month';
@@ -5023,6 +5174,45 @@
         ui.screen = 'card';
         ui.menuOpen = false;
         saveSession();
+        render(false);
+      },
+
+      openPastWorkerCard: function (closedId) {
+        const cw = getWorker(closedId);
+        if (!cw) return;
+        if (ui.role === 'worker') {
+          const activeW = getWorker(ui.workerId);
+          if (!activeW || !Array.isArray(activeW.linkedClosedIds) || !activeW.linkedClosedIds.includes(closedId)) return;
+        } else if (ui.role !== 'owner') {
+          return;
+        }
+        const todayNow = getTodayMidnight();
+        ui.viewingClosedWorkerId = closedId;
+        ui.page = 1;
+        ui.monthsLoaded = 6;
+        ui.hisabScope = 'all';
+        ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        ui.screen = 'card';
+        ui.menuOpen = false;
+        closeModal();
+        render(false);
+      },
+
+      exitPastWorkerCard: function () {
+        if (!ui.viewingClosedWorkerId) {
+          if (ui.role === 'owner') VC.goHome();
+          return;
+        }
+        ui.viewingClosedWorkerId = null;
+        if (!getWorker(ui.workerId)) {
+          if (ui.role === 'owner') VC.goHome();
+          else VC.logout();
+          return;
+        }
+        ui.page = 1;
+        const todayNow = getTodayMidnight();
+        ui.hisabScope = 'month';
+        ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
         render(false);
       },
 
@@ -5073,6 +5263,7 @@
 
       copyPin: function (pin) { copyText(pin); },
       toastLock: function () { toast(t('futureLock')); },
+      toastPastClosed: function () { toast(t('pastReadOnlyToast')); },
 
       loadMoreMonths: function () {
         ui.monthsLoaded += 4;
@@ -6309,9 +6500,16 @@
       },
 
       openClosedAccountsModal: function (filterIds) {
-        if (ui.role !== 'owner') return;
-        const closedList = Array.isArray(filterIds)
-          ? filterIds.map(id => getWorker(id)).filter(Boolean)
+        const isOwner = ui.role === 'owner';
+        if (!isOwner && !(ui.role === 'worker' && Array.isArray(filterIds))) return;
+        let allowedIds = filterIds;
+        if (!isOwner) {
+          const activeW = getWorker(ui.workerId);
+          const ownLinked = (activeW && Array.isArray(activeW.linkedClosedIds)) ? activeW.linkedClosedIds : [];
+          allowedIds = ownLinked;
+        }
+        const closedList = Array.isArray(allowedIds)
+          ? allowedIds.map(id => getWorker(id)).filter(Boolean)
           : getClosedWorkers();
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
@@ -6334,10 +6532,12 @@
                         ${cw.closeNote ? ` • ${esc(cw.closeNote)}` : ''}
                       </div>
                       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.closeModal();VC.openWorker('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
-                        <button type="button" class="btn-soft" style="min-height:38px;font-size:12px;border-color:var(--green-border);color:var(--green);" onclick="VC.openSettlementModal('${esc(cw.id)}')" title="${t('settlementWhatsAppBtn')}">💬</button>
-                        <button type="button" class="btn-primary" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openWorkerModal(null,'${esc(cw.id)}')">🔄 ${t('reopenNew')}</button>
-                        <button type="button" class="btn-soft" style="min-height:38px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(cw.id)}')">${ico('trash', 16)}</button>
+                        <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openPastWorkerCard('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
+                        ${isOwner ? `
+                          <button type="button" class="btn-soft" style="min-height:38px;font-size:12px;border-color:var(--green-border);color:var(--green);" onclick="VC.openSettlementModal('${esc(cw.id)}')" title="${t('settlementWhatsAppBtn')}">💬</button>
+                          <button type="button" class="btn-primary" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openWorkerModal(null,'${esc(cw.id)}')">🔄 ${t('reopenNew')}</button>
+                          <button type="button" class="btn-soft" style="min-height:38px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(cw.id)}')">${ico('trash', 16)}</button>
+                        ` : ''}
                       </div>
                     </div>
                   `;
