@@ -22,6 +22,7 @@ var CACHE_CHUNK_CHARS = 30000;
 var DRIVE_FOLDER_NAME = 'Vish Contractors Aadhaar';
 var PUSH_RELAY_URL = 'https://vish-push-relay.vish-contractors.workers.dev';
 var PUSH_RELAY_SECRET = 'ww20NDHy_7HO7yi9sBeZT_h-1hKAhKCv';
+var SITELEDGER_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyaJ8GYSz9qPIpR4G_f0-h5ig6JfO4DdghQFkpuzGkgzaRd6pfd_fZbOvCUw8Y15Gx0/exec';
 var NTFY_TOPIC = '';
 
 function doGet(e) {
@@ -492,14 +493,39 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
   if (!prevObj || !nextObj || !Array.isArray(nextObj.workers)) return;
   var prevMap = {};
   (Array.isArray(prevObj.workers) ? prevObj.workers : []).forEach(function(w) { if (w && w.id) prevMap[w.id] = w; });
+  var ledgerAdded = [];
+  var ledgerAtt = [];
+
   nextObj.workers.forEach(function(nw) {
     if (!nw || nw.isClosed) return;
     var pw = prevMap[nw.id];
-    if (!pw) return;
-    var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
-    var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
     var wName = String(nw.name || nw.nameEn || nw.nameHi || 'Worker');
     var wHi = String(nw.nameHi || nw.name || 'कारीगर');
+
+    if (!pw) {
+      ledgerAdded.push({ id: nw.id, name: wName });
+      if (nw.attendance && Object.keys(nw.attendance).length > 0) {
+        ledgerAtt.push({ id: nw.id, name: wName });
+      }
+      return;
+    }
+
+    var pAtt = (pw.attendance && typeof pw.attendance === 'object') ? pw.attendance : {};
+    var nAtt = (nw.attendance && typeof nw.attendance === 'object') ? nw.attendance : {};
+    var pKeys = Object.keys(pAtt);
+    var nKeys = Object.keys(nAtt);
+    var attChanged = nKeys.length > pKeys.length;
+    if (!attChanged) {
+      for (var ak = 0; ak < nKeys.length; ak++) {
+        if (nAtt[nKeys[ak]] !== pAtt[nKeys[ak]]) { attChanged = true; break; }
+      }
+    }
+    if (attChanged) {
+      ledgerAtt.push({ id: nw.id, name: wName });
+    }
+
+    var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
+    var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
     if (nPend > pPend) {
       dispatchPush_(ss, {
         hi: { title: 'हाज़िरी मंज़ूरी बाकी', body: wHi + ' ने हाज़िरी मंज़ूरी के लिए भेजी है।' },
@@ -523,6 +549,22 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
       }, '', 'worker', nw.id, 'vc-adv-' + nw.id);
     }
   });
+
+  if ((ledgerAdded.length > 0 || ledgerAtt.length > 0) && SITELEDGER_EXEC_URL) {
+    try {
+      UrlFetchApp.fetch(SITELEDGER_EXEC_URL, {
+        method: 'post',
+        contentType: 'text/plain;charset=utf-8',
+        payload: JSON.stringify({
+          action: 'hajiriEvent',
+          secret: PUSH_RELAY_SECRET,
+          addedWorkers: ledgerAdded,
+          attUpdates: ledgerAtt
+        }),
+        muteHttpExceptions: true
+      });
+    } catch (_) {}
+  }
 }
 
 function dailyHajiriReminder() {
