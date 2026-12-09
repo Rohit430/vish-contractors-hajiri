@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-10-02" />
+  <meta name="app-build" content="2026-12-10-03" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -2222,7 +2222,10 @@
         pastClosedLegend: 'बैंगनी रंग = पुराना बंद खाता (सिर्फ देखने के लिए)',
         pastClosedBadge: 'बंद',
         pastReadOnlyToast: 'पुराना बंद खाता बदला नहीं जा सकता',
-        pastHisabHeading: 'पुराना बंद हिसाब'
+        pastHisabHeading: 'पुराना बंद हिसाब',
+        reopenSame: 'यही खाता फिर खोलें',
+        confirmReopenSame: 'क्या इस बंद खाते (और इसके पूरे हिसाब) को फिर से चालू करना है?',
+        reopenedSameToast: 'बंद खाता फिर से चालू हो गया!'
       },
       en: {
         company: 'Vish Contractors',
@@ -2349,7 +2352,10 @@
         pastClosedLegend: 'Purple = Past Closed Account (View Only)',
         pastClosedBadge: 'Closed',
         pastReadOnlyToast: 'Past closed account cannot be edited',
-        pastHisabHeading: 'Past Closed Calculations'
+        pastHisabHeading: 'Past Closed Calculations',
+        reopenSame: 'Reopen Same Hisaab',
+        confirmReopenSame: 'Reopen this closed account and its entire hisaab back into active workers?',
+        reopenedSameToast: 'Closed account reopened!'
       }
     };
 
@@ -4369,12 +4375,17 @@
           ` : ''}
 
           ${isOwner ? (w.isClosed ? `
-            <div style="display:flex;gap:10px;">
-              <button class="btn-primary" style="flex:1;" onclick="VC.openWorkerModal(null, '${esc(w.id)}')">
-                ${ico('plus', 18)} <span>🔄 ${t('reopenNew')}</span>
-              </button>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-soft" style="flex:1;min-width:130px;border-color:var(--green-border);color:var(--green);" onclick="VC.openReopenConfirm('${esc(w.id)}')">
+                  <span>🔓 ${t('reopenSame')}</span>
+                </button>
+                <button class="btn-primary" style="flex:1;min-width:130px;" onclick="VC.openWorkerModal(null, '${esc(w.id)}')">
+                  ${ico('plus', 18)} <span>🔄 ${t('reopenNew')}</span>
+                </button>
+              </div>
               <button class="btn-soft" style="color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(w.id)}')" aria-label="Delete">
-                ${ico('trash', 18)}
+                ${ico('trash', 18)} <span>${t('del')}</span>
               </button>
             </div>
           ` : `
@@ -6535,6 +6546,7 @@
                         <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openPastWorkerCard('${esc(cw.id)}')">👁️ ${t('viewHistory')}</button>
                         ${isOwner ? `
                           <button type="button" class="btn-soft" style="min-height:38px;font-size:12px;border-color:var(--green-border);color:var(--green);" onclick="VC.openSettlementModal('${esc(cw.id)}')" title="${t('settlementWhatsAppBtn')}">💬</button>
+                          <button type="button" class="btn-soft" style="flex:1;min-height:38px;font-size:12px;border-color:var(--green-border);color:var(--green);" onclick="VC.openReopenConfirm('${esc(cw.id)}')">🔓 ${t('reopenSame')}</button>
                           <button type="button" class="btn-primary" style="flex:1;min-height:38px;font-size:12px;" onclick="VC.openWorkerModal(null,'${esc(cw.id)}')">🔄 ${t('reopenNew')}</button>
                           <button type="button" class="btn-soft" style="min-height:38px;color:var(--red);border-color:var(--red-border);" onclick="VC.openDeleteConfirm('${esc(cw.id)}')">${ico('trash', 16)}</button>
                         ` : ''}
@@ -6552,6 +6564,56 @@
         const w = getWorker(workerId);
         if (!w || !Array.isArray(w.linkedClosedIds)) return;
         VC.openClosedAccountsModal(w.linkedClosedIds);
+      },
+
+      openReopenConfirm: function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || !w.isClosed) return;
+        document.getElementById('modal-root').innerHTML = `
+          <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div class="sheet-title" style="color:var(--green);">🔓 ${t('reopenSame')}</div>
+                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+              </div>
+              <div style="font-size:15px;font-weight:900;margin-bottom:6px;">${esc(getWorkerName(w))}</div>
+              <p style="font-size:14px;font-weight:700;margin-bottom:18px;color:var(--text-sub);">${t('confirmReopenSame')}</p>
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn-soft" style="flex:1;" onclick="VC.closeModal()">${t('cancel')}</button>
+                <button type="button" class="btn-primary" style="flex:1;background:var(--green);" onclick="VC.confirmReopenClosedAccount('${esc(w.id)}')">🔓 ${t('reopenSame')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      confirmReopenClosedAccount: function (workerId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        if (!w || !w.isClosed) return;
+        let pinMsg = '';
+        if (!w.pin || !/^\d{4}$/.test(String(w.pin)) || isPinDuplicate(String(w.pin), w.id)) {
+          w.pin = generateUnusedPin();
+          pinMsg = ` (PIN: ${w.pin})`;
+        }
+        w.isClosed = false;
+        delete w.closedAt;
+        delete w.closeNote;
+        db.workers.forEach(other => {
+          if (other && other.id !== w.id && Array.isArray(other.linkedClosedIds)) {
+            other.linkedClosedIds = other.linkedClosedIds.filter(cid => cid !== w.id);
+          }
+        });
+        ui.viewingClosedWorkerId = null;
+        ui.workerId = w.id;
+        ui.screen = 'card';
+        ui.page = 1;
+        saveSession();
+        saveDB(true);
+        closeModal();
+        render(false);
+        toast(t('reopenedSameToast') + pinMsg);
       },
 
       closeModal: closeModal,
