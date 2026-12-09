@@ -514,7 +514,7 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
     var nAtt = (nw.attendance && typeof nw.attendance === 'object') ? nw.attendance : {};
     var pKeys = Object.keys(pAtt);
     var nKeys = Object.keys(nAtt);
-    var attChanged = nKeys.length > pKeys.length;
+    var attChanged = nKeys.length !== pKeys.length;
     if (!attChanged) {
       for (var ak = 0; ak < nKeys.length; ak++) {
         if (nAtt[nKeys[ak]] !== pAtt[nKeys[ak]]) { attChanged = true; break; }
@@ -524,18 +524,36 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
       ledgerAtt.push({ id: nw.id, name: wName });
     }
 
-    var pPend = pw.pendingAttendance ? Object.keys(pw.pendingAttendance).length : 0;
-    var nPend = nw.pendingAttendance ? Object.keys(nw.pendingAttendance).length : 0;
+    var pPendMap = pw.pendingAttendance || {};
+    var nPendMap = nw.pendingAttendance || {};
+    var pPendKeys = Object.keys(pPendMap);
+    var pPend = pPendKeys.length;
+    var nPend = Object.keys(nPendMap).length;
     if (nPend > pPend) {
       dispatchPush_(ss, {
         hi: { title: 'हाज़िरी मंज़ूरी बाकी', body: wHi + ' ने हाज़िरी मंज़ूरी के लिए भेजी है।' },
         en: { title: 'Hajiri Approval Needed', body: wName + ' submitted attendance for review.' }
       }, '', 'owner', '', 'vc-pend-' + nw.id);
     } else if (nPend < pPend) {
-      dispatchPush_(ss, {
-        hi: { title: 'हाज़िरी अपडेट हो गई', body: wHi + ' — आपकी हाज़िरी मंज़ूर हो गई।' },
-        en: { title: 'Attendance Updated', body: wName + ' — your attendance was reviewed.' }
-      }, '', 'worker', nw.id, 'vc-appr-' + nw.id);
+      var anyApproved = false;
+      for (var pk = 0; pk < pPendKeys.length; pk++) {
+        var pd = pPendKeys[pk];
+        if (!nPendMap[pd] && nAtt[pd]) {
+          anyApproved = true;
+          break;
+        }
+      }
+      if (anyApproved) {
+        dispatchPush_(ss, {
+          hi: { title: 'हाज़िरी मंज़ूर हो गई', body: wHi + ' — आपकी हाज़िरी मंज़ूर हो गई।' },
+          en: { title: 'Attendance Approved', body: wName + ' — your attendance was approved.' }
+        }, '', 'worker', nw.id, 'vc-appr-' + nw.id);
+      } else {
+        dispatchPush_(ss, {
+          hi: { title: 'हाज़िरी अस्वीकार', body: wHi + ' — भेजी गई हाज़िरी अस्वीकार कर दी गई।' },
+          en: { title: 'Attendance Rejected', body: wName + ' — submitted attendance was rejected.' }
+        }, '', 'worker', nw.id, 'vc-appr-' + nw.id);
+      }
     }
     var pAdv = Array.isArray(pw.advances) ? pw.advances.length : 0;
     var nAdv = Array.isArray(nw.advances) ? nw.advances.length : 0;
