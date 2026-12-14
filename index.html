@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-14-02" />
+  <meta name="app-build" content="2026-12-14-03" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -513,6 +513,62 @@
     .mini-cal-day:disabled {
       opacity: 0.32;
       cursor: default;
+    }
+
+    .wm-suggest-box {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .wm-suggest-hdr {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--gold-dark);
+      background: var(--gold-soft);
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--gold-border);
+    }
+
+    .wm-suggest-item {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .wm-suggest-item:last-child { border-bottom: none; }
+    .wm-suggest-item:active { background: var(--bg-subtle); }
+
+    .wm-suggest-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .wm-suggest-pick {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold-dark);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      flex-shrink: 0;
     }
 
     .inline-err {
@@ -2278,7 +2334,12 @@
         pastHisabHeading: 'पुराना बंद हिसाब',
         reopenSame: 'यही खाता फिर खोलें',
         confirmReopenSame: 'क्या इस बंद खाते (और इसके पूरे हिसाब) को फिर से चालू करना है?',
-        reopenedSameToast: 'बंद खाता फिर से चालू हो गया!'
+        reopenedSameToast: 'बंद खाता फिर से चालू हो गया!',
+        suggestHeading: 'पहले से मौजूद नाम (नया खाता खोलने के लिए चुनें)',
+        suggestClosed: 'बंद खाता',
+        suggestActive: 'सक्रिय खाता',
+        suggestPick: 'चुनें',
+        newAccFromActiveHint: '"{name}" चुने गए — Save दबाते ही इनके लिए अलग नया खाता (नए PIN के साथ ₹0 से) बन जाएगा।'
       },
       en: {
         company: 'Vish Contractors',
@@ -2408,7 +2469,12 @@
         pastHisabHeading: 'Past Closed Calculations',
         reopenSame: 'Reopen Same Hisaab',
         confirmReopenSame: 'Reopen this closed account and its entire hisaab back into active workers?',
-        reopenedSameToast: 'Closed account reopened!'
+        reopenedSameToast: 'Closed account reopened!',
+        suggestHeading: 'Existing Worker Found (Tap to Start New Account)',
+        suggestClosed: 'Closed Account',
+        suggestActive: 'Active Account',
+        suggestPick: 'Select',
+        newAccFromActiveHint: 'Selected "{name}" — clicking Save will create a fresh ₹0 account for this person.'
       }
     };
 
@@ -3755,6 +3821,51 @@
     function getLinkedClosedWorkers(w) {
       if (!w || w.isClosed || !Array.isArray(w.linkedClosedIds)) return [];
       return w.linkedClosedIds.map(id => getWorker(id)).filter(Boolean);
+    }
+
+    function findMatchingWorkers(query) {
+      const qRaw = String(query || '').trim().toLowerCase();
+      if (!qRaw) return [];
+      const qEn = transliterateName(qRaw, 'en').toLowerCase();
+      const qHi = transliterateName(qRaw, 'hi').toLowerCase();
+      const supersededIds = new Set();
+      db.workers.forEach(w => {
+        if (Array.isArray(w.linkedClosedIds)) {
+          w.linkedClosedIds.forEach(cid => supersededIds.add(cid));
+        }
+      });
+      const scored = [];
+      db.workers.forEach(w => {
+        if (w.isClosed && supersededIds.has(w.id)) return;
+        const cands = [
+          w.name,
+          w.nameEn,
+          w.nameHi,
+          transliterateName(w.name, 'en'),
+          transliterateName(w.name, 'hi')
+        ]
+          .map(s => String(s || '').trim().toLowerCase())
+          .filter(Boolean);
+        let bestRank = 99;
+        for (const c of cands) {
+          if (c.startsWith(qRaw) || (qEn && c.startsWith(qEn)) || (qHi && c.startsWith(qHi))) {
+            bestRank = 0;
+            break;
+          }
+          if (c.includes(qRaw) || (qEn && c.includes(qEn)) || (qHi && c.includes(qHi))) {
+            bestRank = Math.min(bestRank, 1);
+          }
+        }
+        if (bestRank < 99) {
+          scored.push({ worker: w, rank: bestRank });
+        }
+      });
+      scored.sort((a, b) => {
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        if (!!a.worker.isClosed !== !!b.worker.isClosed) return a.worker.isClosed ? -1 : 1;
+        return getWorkerName(a.worker).localeCompare(getWorkerName(b.worker));
+      });
+      return scored.slice(0, 6).map(x => x.worker);
     }
 
     function getLinkedClosedAttendanceMap(w) {
@@ -6182,7 +6293,10 @@
         if (ui.role !== 'owner') return;
         const w = workerId ? getWorker(workerId) : null;
         const fromClosed = (!w && fromClosedId) ? getWorker(fromClosedId) : null;
+        window._wmEditingId = w ? w.id : '';
         window._reopenFromClosedId = fromClosed ? fromClosed.id : null;
+        window._wmCopyFromId = null;
+        window._wmPickedName = fromClosed ? fromClosed.name : '';
         const srcW = w || fromClosed;
         modalColor = (srcW && THEMES[srcW.color]) ? srcW.color : 'gold';
         modalLogo = (srcW && WORKER_LOGOS[srcW.logo]) ? srcW.logo : 'furnishing';
@@ -6198,19 +6312,19 @@
                 <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
 
-              ${fromClosed ? `
-                <div style="padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-border);color:var(--gold-dark);font-size:12px;font-weight:800;margin-bottom:10px;">
-                  ${t('newAccFromOldHint')}
-                </div>
-              ` : ''}
+              <div id="wm-link-hint" style="display:${fromClosed ? 'flex' : 'none'};align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-border);color:var(--gold-dark);font-size:12px;font-weight:800;margin-bottom:10px;">
+                <span id="wm-link-hint-text">${fromClosed ? esc(t('newAccFromOldHint')) : ''}</span>
+                <button type="button" class="icon-btn" style="min-width:26px;min-height:26px;width:26px;height:26px;font-size:13px;" onclick="VC.clearWorkerSuggestionLink()" aria-label="Clear">&times;</button>
+              </div>
 
               <div id="wm-err" class="inline-err"></div>
 
               <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('name')}</div>
               <div class="input-wrap" style="margin-bottom:6px;">
                 ${ico('user', 20)}
-                <input type="text" id="wm-name" value="${srcW ? esc(srcW.name) : ''}" placeholder="${t('name')}" oninput="VC.onWorkerNameInput(this.value)" />
+                <input type="text" id="wm-name" autocomplete="off" value="${srcW ? esc(srcW.name) : ''}" placeholder="${t('name')}" oninput="VC.onWorkerNameInput(this.value)" />
               </div>
+              <div id="wm-name-suggestions" style="display:none;"></div>
               <div id="wm-name-preview" style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:10px;padding:0 4px;min-height:16px;">
                 ${srcW ? `हिं: ${esc(initHi)} &nbsp;•&nbsp; EN: ${esc(initEn)}` : ''}
               </div>
@@ -6253,21 +6367,21 @@
               <div style="font-size:12px;font-weight:800;color:var(--text-sub);">${t('color')}</div>
               <div class="pick-grid" style="margin-bottom:14px;">
                 ${Object.values(THEMES).map(th => `
-                  <div class="swatch ${modalColor === th.id ? 'selected' : ''}" style="background:${th.bg};" onclick="VC.pickColor('${th.id}', this)"></div>
+                  <div class="swatch ${modalColor === th.id ? 'selected' : ''}" data-color="${th.id}" style="background:${th.bg};" onclick="VC.pickColor('${th.id}', this)"></div>
                 `).join('')}
               </div>
 
               <div style="font-size:12px;font-weight:800;color:var(--text-sub);">${t('logo')}</div>
               <div class="pick-grid" style="margin-bottom:18px;">
                 ${Object.keys(WORKER_LOGOS).map(k => `
-                  <div class="logo-tile ${modalLogo === k ? 'selected' : ''}" onclick="VC.pickLogo('${k}', this)">
+                  <div class="logo-tile ${modalLogo === k ? 'selected' : ''}" data-logo="${k}" onclick="VC.pickLogo('${k}', this)">
                     ${ico(k, 26)}
                   </div>
                 `).join('')}
               </div>
 
               <div style="display:flex;gap:10px;">
-                <button class="btn-primary" style="flex:1;" onclick="VC.saveWorker('${w ? esc(w.id) : ''}')">
+                <button type="button" class="btn-primary" style="flex:1;" onclick="VC.saveWorker('${w ? esc(w.id) : ''}')">
                   ${ico('check', 22)} <span>${t('save')}</span>
                 </button>
                 ${w ? `
@@ -6279,10 +6393,134 @@
             </div>
           </div>
         `;
+        if (!w && !fromClosed) {
+          setTimeout(() => {
+            const nameEl = document.getElementById('wm-name');
+            if (nameEl) nameEl.focus();
+          }, 50);
+        }
+      },
+
+      renderWorkerNameSuggestions: function (query) {
+        const box = document.getElementById('wm-name-suggestions');
+        if (!box) return;
+        if (window._wmEditingId || !String(query || '').trim()) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        const matches = findMatchingWorkers(query);
+        if (!matches.length) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        box.className = 'wm-suggest-box';
+        box.innerHTML = `
+          <div class="wm-suggest-hdr">${esc(t('suggestHeading'))}</div>
+          ${matches.map(m => {
+            const th = THEMES[m.color] || THEMES.gold;
+            const logoKey = WORKER_LOGOS[m.logo] ? m.logo : 'furnishing';
+            const dispName = getWorkerName(m);
+            const altName = getWorkerName(m, db.lang === 'hi' ? 'en' : 'hi');
+            const subTag = m.isClosed ? ('📁 ' + t('suggestClosed')) : ('✓ ' + t('suggestActive'));
+            return `
+              <button type="button" class="wm-suggest-item" onclick="VC.pickSuggestedWorker('${esc(m.id)}')">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <div class="wm-suggest-ico" style="background:${th.lightBg};color:${th.accent};border:1px solid ${th.bg};">${ico(logoKey, 18)}</div>
+                  <div style="min-width:0;">
+                    <div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(dispName)}${altName && altName !== dispName ? ' <span style="font-weight:700;color:var(--text-sub);font-size:11px;">(' + esc(altName) + ')</span>' : ''}</div>
+                    <div style="font-size:11px;font-weight:700;color:var(--text-sub);">${esc(subTag)} • ₹${fmt(toSafeNum(m.rate))}/d</div>
+                  </div>
+                </div>
+                <span class="wm-suggest-pick">${esc(t('suggestPick'))}</span>
+              </button>
+            `;
+          }).join('')}
+        `;
+        box.style.display = 'block';
+      },
+
+      pickSuggestedWorker: function (matchId) {
+        if (ui.role !== 'owner' || window._wmEditingId) return;
+        const m = getWorker(matchId);
+        if (!m) return;
+        clearTimeout(window._vcNameTransTimer);
+        const nameEl = document.getElementById('wm-name');
+        const pinEl = document.getElementById('wm-pin');
+        const rateEl = document.getElementById('wm-rate');
+        const bhadaEl = document.getElementById('wm-bhada');
+        const prev = document.getElementById('wm-name-preview');
+        const sugBox = document.getElementById('wm-name-suggestions');
+        const hintEl = document.getElementById('wm-link-hint');
+        const hintTxt = document.getElementById('wm-link-hint-text');
+
+        window._wmPickedName = m.name;
+        if (m.isClosed) {
+          window._reopenFromClosedId = m.id;
+          window._wmCopyFromId = null;
+        } else {
+          window._reopenFromClosedId = null;
+          window._wmCopyFromId = m.id;
+        }
+
+        if (nameEl) nameEl.value = String(m.name || '').trim();
+        const hi = getWorkerName(m, 'hi');
+        const en = getWorkerName(m, 'en');
+        if (prev) {
+          prev.dataset.hi = hi;
+          prev.dataset.en = en;
+          prev.dataset.src = String(m.name || '').trim();
+          prev.innerHTML = `हिं: ${esc(hi)} &nbsp;•&nbsp; EN: ${esc(en)}`;
+        }
+        if (pinEl) {
+          pinEl.value = (m.isClosed && m.pin && !isPinDuplicate(m.pin, null)) ? m.pin : generateUnusedPin();
+        }
+        if (rateEl) rateEl.value = String(toSafeNum(m.rate));
+        if (bhadaEl) bhadaEl.value = String(toSafeNum(m.defaultBhada));
+
+        modalColor = THEMES[m.color] ? m.color : 'gold';
+        modalLogo = WORKER_LOGOS[m.logo] ? m.logo : 'furnishing';
+        document.querySelectorAll('#modal-root .swatch').forEach(el => {
+          el.classList.toggle('selected', el.dataset.color === modalColor);
+        });
+        document.querySelectorAll('#modal-root .logo-tile').forEach(el => {
+          el.classList.toggle('selected', el.dataset.logo === modalLogo);
+        });
+
+        if (sugBox) {
+          sugBox.style.display = 'none';
+          sugBox.innerHTML = '';
+        }
+        if (hintEl && hintTxt) {
+          hintTxt.textContent = m.isClosed
+            ? t('newAccFromOldHint')
+            : t('newAccFromActiveHint').replace('{name}', getWorkerName(m));
+          hintEl.style.display = 'flex';
+        }
+      },
+
+      clearWorkerSuggestionLink: function () {
+        window._reopenFromClosedId = null;
+        window._wmCopyFromId = null;
+        window._wmPickedName = '';
+        const hintEl = document.getElementById('wm-link-hint');
+        if (hintEl) hintEl.style.display = 'none';
       },
 
       onWorkerNameInput: function (val) {
         const s = String(val || '').trim();
+        if (!window._wmEditingId && (window._reopenFromClosedId || window._wmCopyFromId) && s !== String(window._wmPickedName || '').trim()) {
+          VC.clearWorkerSuggestionLink();
+        }
+        if (!window._wmEditingId) {
+          if (s && s === String(window._wmPickedName || '').trim() && (window._reopenFromClosedId || window._wmCopyFromId)) {
+            const box = document.getElementById('wm-name-suggestions');
+            if (box) box.style.display = 'none';
+          } else {
+            VC.renderWorkerNameSuggestions(s);
+          }
+        }
         const prev = document.getElementById('wm-name-preview');
         if (!prev) return;
         if (!s) { prev.innerHTML = ''; return; }
@@ -6389,13 +6627,17 @@
           }
         } else {
           const fromClosed = window._reopenFromClosedId ? getWorker(window._reopenFromClosedId) : null;
+          const copyFrom = (!fromClosed && window._wmCopyFromId) ? getWorker(window._wmCopyFromId) : null;
           window._reopenFromClosedId = null;
-          const carriedAadhaar = fromClosed && fromClosed.aadhaar
-            ? JSON.parse(JSON.stringify(fromClosed.aadhaar))
+          window._wmCopyFromId = null;
+          window._wmPickedName = '';
+          const srcAcc = fromClosed || copyFrom;
+          const carriedAadhaar = srcAcc && srcAcc.aadhaar
+            ? JSON.parse(JSON.stringify(srcAcc.aadhaar))
             : { front: null, back: null, history: [] };
           const linkedIds = fromClosed
             ? Array.from(new Set([...(fromClosed.linkedClosedIds || []), fromClosed.id]))
-            : [];
+            : (copyFrom && Array.isArray(copyFrom.linkedClosedIds) ? Array.from(new Set(copyFrom.linkedClosedIds)) : []);
           savedWorker = {
             id: 'w_' + Date.now(),
             name: name,
