@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-14-01" />
+  <meta name="app-build" content="2026-12-14-02" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -456,10 +456,63 @@
       border: none;
       background: transparent;
       outline: none;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 800;
       color: var(--text-main);
       width: 100%;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    .mini-cal-card {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .mini-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .mini-cal-wd {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding-bottom: 2px;
+    }
+    .mini-cal-day {
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mini-cal-day.selected {
+      background: var(--gold);
+      color: #fff;
+      border-color: var(--gold);
+    }
+    .mini-cal-day.today:not(.selected) {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .mini-cal-day:disabled {
+      opacity: 0.32;
+      cursor: default;
     }
 
     .inline-err {
@@ -3805,6 +3858,7 @@
       });
 
       const extras = w.extras || {};
+      const extraNoteParts = [];
       Object.keys(extras).forEach(ym => {
         if (scopeYM !== 'ALL' && ym !== scopeYM) return;
         const m = extras[ym];
@@ -3812,7 +3866,10 @@
         lumpBhada += toSafeNum(m.lumpBhada);
         trainPass += toSafeNum(m.trainPass);
         extraAmt += toSafeNum(m.extraAmt);
+        const en = m.extraNote ? String(m.extraNote).trim() : '';
+        if (en && !extraNoteParts.includes(en)) extraNoteParts.push(en);
       });
+      const extraNote = extraNoteParts.join(', ');
 
       (w.advances || []).forEach(a => {
         if (scopeYM !== 'ALL' && !String(a.date || '').startsWith(scopeYM)) return;
@@ -3827,7 +3884,7 @@
       const totalBhada = dailyBhada + lumpBhada;
       const total = pagar + totalBhada + trainPass + extraAmt;
       const bachat = total - liya;
-      return { hajiri, rate, pagar, dailyBhada, lumpBhada, totalBhada, trainPass, extraAmt, total, liya, bachat, advances };
+      return { hajiri, rate, pagar, dailyBhada, lumpBhada, totalBhada, trainPass, extraAmt, extraNote, total, liya, bachat, advances };
     }
 
     /* =======================================================================
@@ -4628,7 +4685,10 @@
           <div class="hisab-row">
             <div class="hisab-left">
               <div class="hisab-ico" style="background:rgba(249,115,22,0.16);color:#f97316;">${ico('bag', 20)}</div>
-              <span class="hisab-lbl">${t('extra')}</span>
+              <div>
+                <span class="hisab-lbl">${t('extra')}</span>
+                ${st.extraNote ? `<span class="hisab-sub">${esc(st.extraNote)}</span>` : ''}
+              </div>
             </div>
             <div class="hisab-right">
               <span>₹${fmt(st.extraAmt)}</span>
@@ -4662,9 +4722,12 @@
                   <span class="mode-badge">${getModeIcon(a.mode)} ${esc(getModeLabel(a.mode))}</span>
                   ${a.note ? `<span style="opacity:0.8;">• ${esc(a.note)}</span>` : ''}
                 </span>
-                <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <span style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                   <span>₹${fmt(a.amount)}</span>
-                  ${isOwner && !w.isClosed ? `<button style="border:none;background:none;color:var(--red);cursor:pointer;padding:4px;" onclick="VC.delAdvance(${escAttrJson(w.id)},${escAttrJson(a.id)})">${ico('trash', 15)}</button>` : ''}
+                  ${isOwner && !w.isClosed ? `
+                    <button type="button" style="border:none;background:none;color:var(--gold);cursor:pointer;padding:4px;" onclick="VC.openAdvanceModal(${escAttrJson(w.id)},${escAttrJson(a.id)})" aria-label="Edit">${ico('edit', 14)}</button>
+                    <button type="button" style="border:none;background:none;color:var(--red);cursor:pointer;padding:4px;" onclick="VC.delAdvance(${escAttrJson(w.id)},${escAttrJson(a.id)})" aria-label="Delete">${ico('trash', 15)}</button>
+                  ` : ''}
                 </span>
               </div>
             `).join('')}
@@ -4965,7 +5028,7 @@
         { lbl: db.lang === 'en' ? 'Wages' : 'पगार', val: '₹' + fmt(st.pagar), color: '#157347' },
         { lbl: db.lang === 'en' ? 'Pass' : 'पास', val: '₹' + fmt(st.trainPass), color: '#1a1814' },
         { lbl: db.lang === 'en' ? 'Bhada' : 'भाड़ा', val: '₹' + fmt(st.totalBhada), color: '#1a1814' },
-        { lbl: db.lang === 'en' ? 'Extra' : 'अलग से', val: '₹' + fmt(st.extraAmt), color: '#1a1814' },
+        { lbl: (db.lang === 'en' ? 'Extra' : 'अलग से') + (st.extraNote ? ' (' + st.extraNote + ')' : ''), val: '₹' + fmt(st.extraAmt), color: '#1a1814' },
         { lbl: db.lang === 'en' ? 'Total' : 'टोटल', val: '₹' + fmt(st.total), color: '#8f6e1c', bold: true },
         { lbl: db.lang === 'en' ? 'Given' : 'लिया', val: '₹' + fmt(st.liya), color: '#c62828', bold: true }
       ];
@@ -4974,7 +5037,7 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = line.bold ? line.color : '#3a352c';
         ctx.font = (line.bold ? '900 ' : 'bold ') + '22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(line.lbl, rxL, ry);
+        ctx.fillText(line.lbl, rxL, ry, Math.max(120, rxR - rxL - 95));
 
         ctx.textAlign = 'right';
         ctx.fillStyle = line.color;
@@ -5628,21 +5691,22 @@
         if (isFutureDate(y, m0, d)) { toast(t('futureLock')); return; }
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
-            <div class="sheet">
+            <form class="sheet" onsubmit="event.preventDefault();VC.saveDayBhada('${esc(workerId)}','${ymd}',${y},${m0},${d})">
               <div class="sheet-head">
                 <div class="sheet-title">${ico('bus', 20)} ${d} ${formatMonthTitle(y, m0)} — ${t('bhada')}</div>
-                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+                <button type="button" class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
               <div class="input-wrap" style="margin-bottom:16px;">
                 ${ico('rupee', 20)}
-                <input type="number" id="day-bhada-val" inputmode="numeric" value="${toSafeNum(curVal)}" />
+                <input type="text" id="day-bhada-val" inputmode="decimal" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9.]/g,'')" value="${toSafeNum(curVal)}" />
               </div>
-              <button class="btn-primary" onclick="VC.saveDayBhada('${esc(workerId)}','${ymd}',${y},${m0},${d})">
+              <button type="submit" class="btn-primary">
                 ${ico('check', 20)} <span>${t('save')}</span>
               </button>
-            </div>
+            </form>
           </div>
         `;
+        setTimeout(() => { const el = document.getElementById('day-bhada-val'); if (el) { el.focus(); el.select && el.select(); } }, 40);
       },
 
       saveDayBhada: function (workerId, ymd, y, m0, d) {
@@ -5666,23 +5730,32 @@
 
       openNumModal: function (workerId, field, title, curVal) {
         if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        const curNote = (field === 'extraAmt' && w) ? (calcStats(w, 'ALL', false).extraNote || '') : '';
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
-            <div class="sheet">
+            <form class="sheet" onsubmit="event.preventDefault();VC.saveNumField('${esc(workerId)}','${esc(field)}')">
               <div class="sheet-head">
                 <div class="sheet-title">${ico('rupee', 20)} ${esc(title)}</div>
-                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+                <button type="button" class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
-              <div class="input-wrap" style="margin-bottom:16px;">
+              <div class="input-wrap" style="margin-bottom:${field === 'extraAmt' ? '10' : '16'}px;">
                 ${ico('rupee', 20)}
-                <input type="number" id="num-edit-val" inputmode="numeric" value="${toSafeNum(curVal)}" />
+                <input type="text" id="num-edit-val" inputmode="decimal" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9.]/g,'')" value="${toSafeNum(curVal)}" />
               </div>
-              <button class="btn-primary" onclick="VC.saveNumField('${esc(workerId)}','${esc(field)}')">
+              ${field === 'extraAmt' ? `
+                <div class="input-wrap" style="margin-bottom:16px;">
+                  ${ico('edit', 18)}
+                  <input type="text" id="num-edit-note" value="${esc(curNote)}" placeholder="${t('noteOpt')}" />
+                </div>
+              ` : ''}
+              <button type="submit" class="btn-primary">
                 ${ico('check', 20)} <span>${t('save')}</span>
               </button>
-            </div>
+            </form>
           </div>
         `;
+        setTimeout(() => { const el = document.getElementById('num-edit-val'); if (el) { el.focus(); el.select && el.select(); } }, 40);
       },
 
       saveNumField: function (workerId, field) {
@@ -5694,6 +5767,7 @@
           Object.keys(w.extras).forEach(ym => {
             if (w.extras[ym] && typeof w.extras[ym] === 'object') {
               w.extras[ym][field] = 0;
+              if (field === 'extraAmt') w.extras[ym].extraNote = '';
             }
           });
         }
@@ -5701,54 +5775,126 @@
         const targetYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
         const m = ensureExtras(w, targetYM);
         m[field] = val;
+        if (field === 'extraAmt') {
+          const nEl = document.getElementById('num-edit-note');
+          m.extraNote = nEl ? nEl.value.trim() : '';
+        }
         saveDB(true);
         closeModal();
         renderCard(false);
         toast(t('saved'));
       },
 
-      openAdvanceModal: function (workerId) {
-        if (ui.role !== 'owner') return;
-        modalAdvMode = 'cash';
+      renderAdvMiniCal: function (selectedYMD, viewYM) {
+        const box = document.getElementById('adv-cal-box');
+        if (!box) return;
         const todayNow = getTodayMidnight();
         const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+        const ym = viewYM || (selectedYMD || todayStr).slice(0, 7);
+        window._advCalYM = ym;
+        const parts = ym.split('-').map(Number);
+        const y = parts[0], m0 = parts[1] - 1;
+        const firstDay = new Date(y, m0, 1).getDay();
+        const daysInM = new Date(y, m0 + 1, 0).getDate();
+        const wdArr = db.lang === 'en' ? DAYS_EN : DAYS_HI;
+        const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        let cells = wdArr.map(d => `<div class="mini-cal-wd">${d}</div>`).join('');
+        for (let b = 0; b < firstDay; b++) cells += '<div></div>';
+        for (let d = 1; d <= daysInM; d++) {
+          const iso = toYMD(y, m0, d);
+          const isFuture = iso > todayStr;
+          const isSel = iso === selectedYMD;
+          const isToday = iso === todayStr;
+          cells += `<button type="button" class="mini-cal-day ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''}" ${isFuture ? 'disabled' : `onclick="VC.pickAdvCalDate('${iso}')"`}>${d}</button>`;
+        }
+        box.innerHTML = `
+          <div class="mini-cal-head">
+            <button type="button" class="icon-btn" style="min-width:30px;min-height:30px;" onclick="VC.stepAdvCalMonth(-1)">${ico('back', 15)}</button>
+            <span>${formatMonthTitle(y, m0)}</span>
+            <button type="button" class="icon-btn" style="min-width:30px;min-height:30px;opacity:${ym >= curYM ? 0.3 : 1};" ${ym >= curYM ? 'disabled' : ''} onclick="VC.stepAdvCalMonth(1)">${ico('next', 15)}</button>
+          </div>
+          <div class="mini-cal-grid">${cells}</div>
+        `;
+      },
+
+      toggleAdvMiniCal: function (forceShow) {
+        const box = document.getElementById('adv-cal-box');
+        if (!box) return;
+        const show = forceShow !== undefined ? forceShow : (box.style.display === 'none');
+        box.style.display = show ? 'block' : 'none';
+        if (show) {
+          const cur = (document.getElementById('adv-date') && document.getElementById('adv-date').value) || '';
+          VC.renderAdvMiniCal(cur, window._advCalYM || (cur ? cur.slice(0, 7) : ''));
+        }
+      },
+
+      stepAdvCalMonth: function (delta) {
+        const curYM = window._advCalYM || toYM(getTodayMidnight().getFullYear(), getTodayMidnight().getMonth());
+        const parts = curYM.split('-').map(Number);
+        const nextD = new Date(parts[0], parts[1] - 1 + delta, 1);
+        const nextYM = toYM(nextD.getFullYear(), nextD.getMonth());
+        const maxYM = toYM(getTodayMidnight().getFullYear(), getTodayMidnight().getMonth());
+        if (nextYM > maxYM) return;
+        const sel = (document.getElementById('adv-date') && document.getElementById('adv-date').value) || '';
+        VC.renderAdvMiniCal(sel, nextYM);
+      },
+
+      pickAdvCalDate: function (iso) {
+        const inEl = document.getElementById('adv-date');
+        if (inEl) inEl.value = iso;
+        VC.renderAdvMiniCal(iso, iso.slice(0, 7));
+      },
+
+      openAdvanceModal: function (workerId, editAdvId) {
+        if (ui.role !== 'owner') return;
+        const w = getWorker(workerId);
+        const editAdv = (w && editAdvId && Array.isArray(w.advances)) ? w.advances.find(a => a && a.id === editAdvId) : null;
+        modalAdvMode = editAdv ? (editAdv.mode || 'cash') : 'cash';
+        const todayNow = getTodayMidnight();
+        const todayStr = toYMD(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate());
+        const initDate = editAdv && editAdv.date ? String(editAdv.date).slice(0, 10) : todayStr;
+        window._advCalYM = initDate.slice(0, 7);
         document.getElementById('modal-root').innerHTML = `
           <div class="modal-bg center" onclick="if(event.target===this)VC.closeModal()">
-            <div class="sheet">
+            <form class="sheet" onsubmit="event.preventDefault();VC.saveAdvance('${esc(workerId)}','${esc(editAdv ? editAdv.id : '')}')">
               <div class="sheet-head">
-                <div class="sheet-title" style="color:var(--red);">${ico('wallet', 22)} ${t('addLiya')}</div>
-                <button class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
+                <div class="sheet-title" style="color:var(--red);">${ico('wallet', 22)} ${editAdv ? t('edit') + ' — ' + t('liya') : t('addLiya')}</div>
+                <button type="button" class="icon-btn" onclick="VC.closeModal()">${ico('close', 20)}</button>
               </div>
               <div id="adv-err" class="inline-err"></div>
               <div class="input-wrap" style="margin-bottom:10px;">
                 ${ico('rupee', 20)}
-                <input type="number" id="adv-amt" inputmode="numeric" placeholder="500" />
+                <input type="text" id="adv-amt" inputmode="decimal" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9.]/g,'')" value="${editAdv ? toSafeNum(editAdv.amount) : ''}" placeholder="500" />
               </div>
-              <div class="input-wrap" style="margin-bottom:12px;">
+              <div class="input-wrap" style="margin-bottom:8px;">
                 ${ico('calendar', 20)}
-                <input type="date" id="adv-date" value="${todayStr}" max="${todayStr}" />
+                <input type="date" id="adv-date" value="${esc(initDate)}" max="${todayStr}" onchange="VC.renderAdvMiniCal(this.value, this.value ? this.value.slice(0,7) : '')" />
+                <button type="button" class="icon-btn" style="min-width:34px;min-height:34px;flex-shrink:0;" onclick="VC.toggleAdvMiniCal()" title="Mini Calendar" aria-label="Mini Calendar">${ico('calendar', 16)}</button>
               </div>
+              <div id="adv-cal-box" class="mini-cal-card" style="display:block;"></div>
               <div class="mode-picker">
-                <button type="button" class="mode-opt selected" onclick="VC.pickAdvMode('cash', this)">
+                <button type="button" class="mode-opt ${modalAdvMode === 'cash' ? 'selected' : ''}" onclick="VC.pickAdvMode('cash', this)">
                   ${ico('cash', 20)} <span>${t('cash')}</span>
                 </button>
-                <button type="button" class="mode-opt" onclick="VC.pickAdvMode('upi', this)">
+                <button type="button" class="mode-opt ${modalAdvMode === 'upi' ? 'selected' : ''}" onclick="VC.pickAdvMode('upi', this)">
                   ${ico('upi', 20)} <span>${t('upi')}</span>
                 </button>
-                <button type="button" class="mode-opt" onclick="VC.pickAdvMode('bank', this)">
+                <button type="button" class="mode-opt ${modalAdvMode === 'bank' ? 'selected' : ''}" onclick="VC.pickAdvMode('bank', this)">
                   ${ico('bank', 20)} <span>${t('bank')}</span>
                 </button>
               </div>
               <div class="input-wrap" style="margin-bottom:16px;">
                 ${ico('edit', 18)}
-                <input type="text" id="adv-note" placeholder="${t('noteOpt')}" />
+                <input type="text" id="adv-note" value="${editAdv ? esc(editAdv.note || '') : ''}" placeholder="${t('noteOpt')}" />
               </div>
-              <button class="btn-primary" style="background:var(--red);" onclick="VC.saveAdvance('${esc(workerId)}')">
+              <button type="submit" class="btn-primary" style="background:var(--red);">
                 ${ico('check', 20)} <span>${t('save')}</span>
               </button>
-            </div>
+            </form>
           </div>
         `;
+        VC.renderAdvMiniCal(initDate, initDate.slice(0, 7));
+        setTimeout(() => { const el = document.getElementById('adv-amt'); if (el) { el.focus(); el.select && el.select(); } }, 40);
       },
 
       pickAdvMode: function (mode, el) {
@@ -5757,7 +5903,7 @@
         el.classList.add('selected');
       },
 
-      saveAdvance: function (workerId) {
+      saveAdvance: function (workerId, editAdvId) {
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
         if (!w || w.isClosed) return;
@@ -5776,7 +5922,12 @@
           return;
         }
         if (!Array.isArray(w.advances)) w.advances = [];
-        w.advances.push({ id: 'a_' + Date.now(), date: date, amount: amount, mode: modalAdvMode, note: note });
+        const existingIdx = editAdvId ? w.advances.findIndex(a => a && a.id === editAdvId) : -1;
+        if (existingIdx >= 0) {
+          w.advances[existingIdx] = Object.assign({}, w.advances[existingIdx], { date: date, amount: amount, mode: modalAdvMode, note: note });
+        } else {
+          w.advances.push({ id: 'a_' + Date.now(), date: date, amount: amount, mode: modalAdvMode, note: note });
+        }
         saveDB(true);
         closeModal();
         renderCard(false);
@@ -6080,14 +6231,14 @@
                   <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('rate')} (₹)</div>
                   <div class="input-wrap">
                     ${ico('rupee', 18)}
-                    <input type="number" id="wm-rate" inputmode="numeric" value="${srcW ? toSafeNum(srcW.rate) : 600}" placeholder="${t('rate')}" />
+                    <input type="text" id="wm-rate" inputmode="decimal" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9.]/g,'')" value="${srcW ? toSafeNum(srcW.rate) : 600}" placeholder="${t('rate')}" />
                   </div>
                 </div>
                 <div>
                   <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">${t('dailyBhada')} (₹)</div>
                   <div class="input-wrap">
                     ${ico('bus', 18)}
-                    <input type="number" id="wm-bhada" inputmode="numeric" value="${srcW ? toSafeNum(srcW.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
+                    <input type="text" id="wm-bhada" inputmode="decimal" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9.]/g,'')" value="${srcW ? toSafeNum(srcW.defaultBhada) : 30}" placeholder="${t('dailyBhada')}" />
                   </div>
                 </div>
               </div>
@@ -6598,6 +6749,13 @@
         VC.closeMenu();
       }
     });
+
+    document.addEventListener('wheel', function (e) {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'number') {
+        e.preventDefault();
+        e.target.blur();
+      }
+    }, { passive: false });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
