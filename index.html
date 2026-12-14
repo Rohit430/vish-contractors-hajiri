@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-14-03" />
+  <meta name="app-build" content="2026-12-14-04" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -4365,10 +4365,24 @@
       if (ui.page === 2) {
         const nextAttEl = document.getElementById('att-scroll');
         if (scrollToCurrentMonth) {
-          requestAnimationFrame(() => {
+          const centerToday = () => {
+            const attEl = document.getElementById('att-scroll');
+            const todayEl = attEl ? attEl.querySelector('.day-row-wrap.is-today') : null;
+            if (attEl && todayEl) {
+              const attRect = attEl.getBoundingClientRect();
+              const rowRect = todayEl.getBoundingClientRect();
+              const stickyEl = todayEl.closest('.month-block')?.querySelector('.month-sticky-head');
+              const stickyH = stickyEl ? stickyEl.getBoundingClientRect().height : 0;
+              const usableCenterOffset = (attRect.height - stickyH - rowRect.height) / 2;
+              const targetTop = attEl.scrollTop + (rowRect.top - attRect.top) - stickyH - Math.max(0, usableCenterOffset);
+              attEl.scrollTop = Math.max(0, targetTop);
+              return;
+            }
             const curEl = document.getElementById('month-current');
             if (curEl) curEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-          });
+          };
+          centerToday();
+          requestAnimationFrame(centerToday);
         } else if (nextAttEl && prevAttEl) {
           if (scrollAdjustDeltaHeight) {
             const addedH = Math.max(0, nextAttEl.scrollHeight - prevScrollHeight);
@@ -7118,7 +7132,7 @@
         }).catch(function () {});
       }
       restoreSession();
-      render(false);
+      render(ui.page === 2);
       enhanceAllWorkerNames();
       if (ui.hasPendingPush && navigator.onLine) {
         pushToSheet(false).then(function () { syncFromSheet(false); });
