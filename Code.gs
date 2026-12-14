@@ -558,6 +558,9 @@ function notifyHajiriEvents_(ss, prevObj, nextObj) {
     var pAdv = Array.isArray(pw.advances) ? pw.advances.length : 0;
     var nAdv = Array.isArray(nw.advances) ? nw.advances.length : 0;
     if (nAdv > pAdv) {
+      if (!attChanged) {
+        ledgerAtt.push({ id: nw.id, name: wName });
+      }
       var lastAdv = nw.advances[nw.advances.length - 1];
       var amtText = lastAdv && lastAdv.amount ? ('₹' + lastAdv.amount) : '';
       var modeStr = lastAdv && lastAdv.mode ? (' (' + String(lastAdv.mode).toUpperCase() + ')') : '';
