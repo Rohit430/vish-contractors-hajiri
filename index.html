@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-10-03" />
+  <meta name="app-build" content="2026-12-14-01" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -4568,36 +4568,11 @@
     }
 
     function buildPage3(w, th, isOwner) {
-      const todayNow = getTodayMidnight();
-      const isAll = ui.hisabScope === 'all';
-      const scope = isAll ? 'ALL' : ui.hisabYM;
-      const st = calcStats(w, scope, !isOwner);
-      const canEdit = isOwner && !isAll && !w.isClosed;
-
-      const parts = ui.hisabYM.split('-').map(Number);
-      const hy = parts[0], hm = parts[1];
-      const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
-      const atCurrent = ui.hisabYM >= curYM;
+      const st = calcStats(w, 'ALL', !isOwner);
+      const canEdit = isOwner && !w.isClosed;
 
       return `
         <div class="hisab-wrap">
-          <div class="scope-bar">
-            <button class="scope-btn ${!isAll ? 'active' : ''}" onclick="VC.setHisabScope('month')">
-              ${ico('calendar', 16)} <span>${t('month')}</span>
-            </button>
-            <button class="scope-btn ${isAll ? 'active' : ''}" onclick="VC.setHisabScope('all')">
-              ${ico('globe', 16)} <span>${t('allMonths')}</span>
-            </button>
-          </div>
-
-          ${!isAll ? `
-            <div class="month-nav-row">
-              <button class="icon-btn" style="min-width:40px;min-height:40px;" onclick="VC.stepHisabMonth(-1)">${ico('back', 18)}</button>
-              <strong style="font-size:15px;">${formatMonthTitle(hy, hm - 1)}</strong>
-              <button class="icon-btn" style="min-width:40px;min-height:40px;opacity:${atCurrent ? 0.35 : 1};" ${atCurrent ? 'disabled' : ''} onclick="VC.stepHisabMonth(1)">${ico('next', 18)}</button>
-            </div>
-          ` : ''}
-
           <div class="hisab-row">
             <div class="hisab-left">
               <div class="hisab-ico" style="background:var(--gold-soft);color:var(--gold);">${ico('calendar', 20)}</div>
@@ -4777,10 +4752,10 @@
       });
     }
 
-    async function generateSlipCanvas(w, skipLogoImage, forceAllScope) {
+    async function generateSlipCanvas(w, skipLogoImage) {
       const isOwner = ui.role === 'owner';
-      const isAll = Boolean(forceAllScope) || ui.hisabScope === 'all';
-      const scope = isAll ? 'ALL' : ui.hisabYM;
+      const isAll = true;
+      const scope = 'ALL';
       const st = calcStats(w, scope, !isOwner);
       const attMap = getEffectiveAttendanceMap(w, !isOwner);
 
@@ -4913,11 +4888,9 @@
 
       const tradeObj = TRADE_NAMES[w.logo] || { hi: '', en: '' };
       const tradeText = db.lang === 'en' ? tradeObj.en : tradeObj.hi;
-      let periodLabel = t('allMonths');
-      if (!isAll) {
-        const pp = ui.hisabYM.split('-').map(Number);
-        periodLabel = formatMonthTitle(pp[0], pp[1] - 1);
-      }
+      const periodLabel = w.isClosed
+        ? `${t('pastClosedBadge')}${w.closedAt ? ' (' + w.closedAt + ')' : ''}`
+        : (db.lang === 'hi' ? 'चालू खाता' : 'Active Account');
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffffff';
@@ -5626,7 +5599,7 @@
         const workerName = w ? w.name : 'Worker';
         const a = document.createElement('a');
         a.href = ui.lastSlipDataUrl;
-        a.download = `VishContractors_${workerName}_${ui.hisabScope === 'all' ? 'All' : ui.hisabYM}.png`;
+        a.download = `VishContractors_${workerName}_Hisab.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -5686,21 +5659,8 @@
         toast(t('saved'));
       },
 
-      setHisabScope: function (s) {
-        ui.hisabScope = s;
-        saveSession();
-        renderCard(false);
-      },
-
-      stepHisabMonth: function (delta) {
-        const todayNow = getTodayMidnight();
-        const parts = ui.hisabYM.split('-').map(Number);
-        const d = new Date(parts[0], parts[1] - 1 + delta, 1);
-        const nextYM = toYM(d.getFullYear(), d.getMonth());
-        const curYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
-        if (nextYM > curYM) return;
-        ui.hisabYM = nextYM;
-        saveSession();
+      setHisabScope: function () {
+        ui.hisabScope = 'all';
         renderCard(false);
       },
 
@@ -5729,8 +5689,18 @@
         if (ui.role !== 'owner') return;
         const w = getWorker(workerId);
         if (!w || w.isClosed) return;
-        const m = ensureExtras(w, ui.hisabYM);
-        m[field] = Math.max(0, toSafeNum(document.getElementById('num-edit-val').value));
+        const val = Math.max(0, toSafeNum(document.getElementById('num-edit-val').value));
+        if (w.extras && typeof w.extras === 'object') {
+          Object.keys(w.extras).forEach(ym => {
+            if (w.extras[ym] && typeof w.extras[ym] === 'object') {
+              w.extras[ym][field] = 0;
+            }
+          });
+        }
+        const todayNow = getTodayMidnight();
+        const targetYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        const m = ensureExtras(w, targetYM);
+        m[field] = val;
         saveDB(true);
         closeModal();
         renderCard(false);
