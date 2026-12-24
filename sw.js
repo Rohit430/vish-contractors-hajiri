@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vc-hajiri-v18';
+const CACHE_NAME = 'vc-hajiri-v19';
 const META_CACHE = 'vc-hajiri-meta-v1';
 const APP_SHELL = [
   './',

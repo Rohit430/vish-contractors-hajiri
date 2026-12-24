@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-24-01" />
+  <meta name="app-build" content="2026-12-24-02" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -3620,21 +3620,35 @@
         const raw = localStorage.getItem(LEDGER_SITES_CACHE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return { sites: {}, workerSites: {}, workerDaySites: {} };
+      return { sites: {}, sitesHi: {}, workerSites: {}, workerDaySites: {} };
     })();
+
+    function formatSiteTagName(rawName, hiName, forcedLang) {
+      const s = String(rawName || '').trim();
+      if (!s) return '';
+      const lang = forcedLang || (db && db.lang) || 'hi';
+      if (lang === 'hi') {
+        if (hiName) return hiName;
+        return hasDevanagari(s) ? s : transliterateName(s, 'hi');
+      }
+      return (hasLatin(s) && !hasDevanagari(s)) ? s : transliterateName(s, 'en');
+    }
 
     function getWorkerSiteNames(workerId) {
       if (!workerId || !ledgerSiteCache || typeof ledgerSiteCache !== 'object') return [];
       const sites = ledgerSiteCache.sites || {};
+      const sitesHi = ledgerSiteCache.sitesHi || {};
       const ws = ledgerSiteCache.workerSites || {};
       const wds = ledgerSiteCache.workerDaySites || {};
       const seen = new Set();
       const names = [];
       const addSid = (sid) => {
-        const sName = sid ? sites[sid] : '';
-        if (sName && !seen.has(sName)) {
-          seen.add(sName);
-          names.push(sName);
+        const raw = sid ? sites[sid] : '';
+        if (!raw) return;
+        const disp = formatSiteTagName(raw, sitesHi[sid]);
+        if (disp && !seen.has(disp)) {
+          seen.add(disp);
+          names.push(disp);
         }
       };
       addSid(ws[workerId]);
@@ -3643,6 +3657,27 @@
         if (k.startsWith(prefix)) addSid(wds[k]);
       });
       return names;
+    }
+
+    const _siteTranslitInFlight = {};
+    function enhanceSiteNamesHi() {
+      if (!navigator.onLine || !ledgerSiteCache || !ledgerSiteCache.sites) return;
+      if (!ledgerSiteCache.sitesHi) ledgerSiteCache.sitesHi = {};
+      Object.keys(ledgerSiteCache.sites).forEach(sid => {
+        const raw = ledgerSiteCache.sites[sid];
+        if (!raw || !hasLatin(raw) || ledgerSiteCache.sitesHi[sid] || _siteTranslitInFlight[sid + '::' + raw]) return;
+        _siteTranslitInFlight[sid + '::' + raw] = true;
+        fetchGoogleHindiTranslit(raw).then(hi => {
+          delete _siteTranslitInFlight[sid + '::' + raw];
+          if (hi && hasDevanagari(hi) && ledgerSiteCache.sites && ledgerSiteCache.sites[sid] === raw) {
+            if (!ledgerSiteCache.sitesHi) ledgerSiteCache.sitesHi = {};
+            ledgerSiteCache.sitesHi[sid] = hi;
+            try { localStorage.setItem(LEDGER_SITES_CACHE_KEY, JSON.stringify(ledgerSiteCache)); } catch (e) {}
+            const modalOpen = document.getElementById('modal-root') && document.getElementById('modal-root').innerHTML.trim() !== '';
+            if (db.lang === 'hi' && !modalOpen && typeof render === 'function') render();
+          }
+        });
+      });
     }
 
     async function fetchLedgerSiteMeta(force) {
@@ -3658,9 +3693,17 @@
         if (!json || !Array.isArray(json.sites)) return;
         const sitesMap = {};
         json.sites.forEach(s => { if (s && s.id && s.name) sitesMap[String(s.id)] = String(s.name); });
+        const prevHi = (ledgerSiteCache && ledgerSiteCache.sitesHi) ? ledgerSiteCache.sitesHi : {};
+        const nextHi = {};
+        Object.keys(sitesMap).forEach(sid => {
+          if (prevHi[sid] && ledgerSiteCache.sites && ledgerSiteCache.sites[sid] === sitesMap[sid]) {
+            nextHi[sid] = prevHi[sid];
+          }
+        });
         const meta = (json.meta && typeof json.meta === 'object') ? json.meta : {};
         const next = {
           sites: sitesMap,
+          sitesHi: nextHi,
           workerSites: (meta.workerSites && typeof meta.workerSites === 'object') ? meta.workerSites : {},
           workerDaySites: (meta.workerDaySites && typeof meta.workerDaySites === 'object') ? meta.workerDaySites : {}
         };
@@ -3670,6 +3713,7 @@
           const modalOpen = document.getElementById('modal-root') && document.getElementById('modal-root').innerHTML.trim() !== '';
           if (!modalOpen && typeof render === 'function') render();
         }
+        enhanceSiteNamesHi();
       } catch (e) {}
     }
 
