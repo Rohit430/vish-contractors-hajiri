@@ -2,7 +2,7 @@
 <html lang="hi" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-build" content="2026-12-24-02" />
+  <meta name="app-build" content="2026-12-25-01" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Vish Contractors — हाज़िरी कार्ड</title>
@@ -5473,17 +5473,18 @@
         render(false);
       },
 
-      goHome: function () {
+      goHome: function (skipHistory = false) {
         if (ui.role !== 'owner') { VC.logout(); return; }
         ui.screen = 'home';
         ui.workerId = null;
         ui.viewingClosedWorkerId = null;
         ui.menuOpen = false;
         saveSession();
+        if (!skipHistory) syncHajiriHistory(true);
         render(false);
       },
 
-      openWorker: function (id) {
+      openWorker: function (id, skipHistory = false) {
         if (ui.role !== 'owner') return;
         if (!getWorker(id)) return;
         const todayNow = getTodayMidnight();
@@ -5496,10 +5497,11 @@
         ui.screen = 'card';
         ui.menuOpen = false;
         saveSession();
+        if (!skipHistory) syncHajiriHistory(true);
         render(false);
       },
 
-      openPastWorkerCard: function (closedId) {
+      openPastWorkerCard: function (closedId, skipHistory = false) {
         const cw = getWorker(closedId);
         if (!cw) return;
         if (ui.role === 'worker') {
@@ -5517,6 +5519,7 @@
         ui.screen = 'card';
         ui.menuOpen = false;
         closeModal();
+        if (!skipHistory) syncHajiriHistory(true);
         render(false);
       },
 
@@ -5535,10 +5538,11 @@
         const todayNow = getTodayMidnight();
         ui.hisabScope = 'month';
         ui.hisabYM = toYM(todayNow.getFullYear(), todayNow.getMonth());
+        syncHajiriHistory(true);
         render(false);
       },
 
-      switchPage: function (target) {
+      switchPage: function (target, skipHistory = false) {
         if (ui.screen !== 'card' || target === ui.page || target < 1 || target > 3) return;
         haptic(8);
         clearTimeout(window._vcPageSwitchTimer);
@@ -5549,6 +5553,7 @@
           ui.page = target;
           ui.flipClass = '';
           saveSession();
+          if (!skipHistory) syncHajiriHistory(true);
           const main = document.getElementById('main-area');
           if (main) main.scrollTop = 0;
           render(target === 2);
@@ -7273,7 +7278,51 @@
       });
     }
 
+    function getHajiriHash() {
+      if (ui.screen === 'card') {
+        const wid = ui.viewingClosedWorkerId || ui.workerId || '';
+        return `#card/${encodeURIComponent(wid)}/${ui.page || 1}`;
+      }
+      return ui.screen === 'home' ? '#home' : '#login';
+    }
+
+    function syncHajiriHistory(push = true) {
+      try {
+        const h = getHajiriHash();
+        const st = { screen: ui.screen, workerId: ui.workerId, closedId: ui.viewingClosedWorkerId, page: ui.page };
+        if (push && location.hash !== h) history.pushState(st, '', h);
+        else if (!push) history.replaceState(st, '', h);
+      } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+      window.addEventListener('popstate', function (e) {
+        if (ui.screen === 'login') return;
+        const modalRoot = document.getElementById('modal-root');
+        if (modalRoot && modalRoot.innerHTML.trim()) {
+          closeModal();
+          syncHajiriHistory(true);
+          return;
+        }
+        const st = e.state;
+        if (st && st.screen === 'home' && ui.role === 'owner') {
+          VC.goHome(true);
+        } else if (st && st.screen === 'card') {
+          const targetId = st.closedId || st.workerId;
+          if (targetId && getWorker(targetId)) {
+            ui.screen = 'card';
+            ui.viewingClosedWorkerId = st.closedId || null;
+            ui.workerId = st.workerId || targetId;
+            ui.page = st.page || 1;
+            saveSession();
+            render(ui.page === 2);
+          } else if (ui.role === 'owner') {
+            VC.goHome(true);
+          }
+        } else if (ui.screen === 'card' && ui.role === 'owner') {
+          VC.goHome(true);
+        }
+      });
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         const _hadController = !!navigator.serviceWorker.controller;
         let _reloadedForSw = false;
@@ -7290,6 +7339,7 @@
         }).catch(function () {});
       }
       restoreSession();
+      syncHajiriHistory(false);
       render(ui.page === 2);
       enhanceAllWorkerNames();
       if (ui.hasPendingPush && navigator.onLine) {
